@@ -6,7 +6,7 @@ Agenda para Windows y navegador con clases, actividades, mallas y avisos. El cli
 
 1. Abre [Academia.exe](Academia.exe) en Windows con .NET Framework 4.8 o visita la dirección de la aplicación en el navegador. En el ejecutable, **Servidor** permite guardar el origen de la API.
 2. Accede con RUT y contraseña. La cuenta determina la pantalla inicial. En **Mi malla**, puedes buscar la carrera y revisar los ramos por semestre.
-3. En **Nueva actividad**, elige un ramo, la fecha, la opción **Activar aviso** y su antelación. Revisa la hora de Santiago antes de guardar. En **Avisos** puedes abrir la actividad, marcarla como leída y activar el sonido.
+3. En **Nueva actividad**, elige un ramo y la fecha y hora de entrega. Con **Activar aviso**, selecciona la fecha y hora en que quieres recibirlo, según la hora de Santiago. En **Avisos** puedes abrir la actividad, marcarla como leída y activar el sonido.
 4. Abre otro navegador con la cuenta de administrador. En **Alumnos**, busca a los dos homónimos de la demo, abre la ficha por carrera, revisa su malla y registra un bloqueo con motivo. En la sesión abierta del alumno, abre una página protegida para comprobar el cierre del acceso. Al desbloquear, el alumno vuelve a entrar con una nueva sesión.
 
 La demo se restaura en una base separada con sus credenciales privadas. El ZIP del proyecto incluye un catálogo inicial apto para una instalación limpia. [Inicio rápido de la API](Servidor/Agenda-Academica-Servidor/README.md)

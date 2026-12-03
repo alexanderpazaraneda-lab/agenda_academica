@@ -26,8 +26,10 @@ public partial class Agenda {
         }
         protected override void OnPaintBackground(PaintEventArgs e){
             base.OnPaintBackground(e);
-            if(Width<3||Height<3||Tint.A==0&&Sheen.A==0)return;
-            DrawSurface(e.Graphics,ClientRectangle,Corner,Sheen,Tint,Edge);
+            PaintSurface(e.Graphics,ClientRectangle);
+        }
+        public void PaintSurface(Graphics graphics,Rectangle bounds){
+            if(Tint.A>0||Sheen.A>0)DrawSurface(graphics,bounds,Corner,Sheen,Tint,Edge);
         }
     }
     readonly Label breadcrumb=new Label(),account=new Label();
@@ -67,8 +69,14 @@ public partial class Agenda {
     sealed class GlassButton : Button {
         public bool UseGlass, Navigation, Current;
         public Color Fill, Hover, Edge;
+        public Action<Control,PaintEventArgs> PaintBackdrop;
 
         public GlassButton(){DoubleBuffered=true;}
+
+        protected override void OnPaintBackground(PaintEventArgs e){
+            if(UseGlass&&PaintBackdrop!=null&&Parent!=null)PaintBackdrop(this,e);
+            else base.OnPaintBackground(e);
+        }
 
         protected override void OnPaint(PaintEventArgs e){
             if(!UseGlass){base.OnPaint(e);return;}
@@ -170,7 +178,10 @@ public partial class Agenda {
         }
         protected override void OnPaintBackground(PaintEventArgs e){
             base.OnPaintBackground(e);
-            if(Radius>0)DrawSurface(e.Graphics,ClientRectangle,Radius,SurfaceSheen,SurfaceFill,SurfaceEdge);
+            PaintSurface(e.Graphics,ClientRectangle);
+        }
+        public void PaintSurface(Graphics graphics,Rectangle bounds){
+            if(Radius>0)DrawSurface(graphics,bounds,Radius,SurfaceSheen,SurfaceFill,SurfaceEdge);
         }
     }
     string pageName="";
@@ -181,7 +192,8 @@ public partial class Agenda {
         graphics.PixelOffsetMode=PixelOffsetMode.HighQuality;
         graphics.TranslateTransform(bounds.X+.5f,bounds.Y+.5f);
         using(var shape=Outline(bounds.Width-2,bounds.Height-2,radius))
-        using(var brush=new LinearGradientBrush(new Rectangle(Point.Empty,bounds.Size),sheen,tint,LinearGradientMode.ForwardDiagonal)){
+        using(Brush brush=sheen==tint?(Brush)new SolidBrush(tint):
+            new LinearGradientBrush(new Rectangle(Point.Empty,bounds.Size),sheen,tint,LinearGradientMode.ForwardDiagonal)){
             graphics.FillPath(brush,shape);
             if(edge.A>0)using(var pen=new Pen(edge))graphics.DrawPath(pen,shape);
         }
@@ -230,8 +242,12 @@ public partial class Agenda {
         if(IsDisposed||ClientSize.Width<100)return;
         bool guest=session==null;surfaceGuest=guest;int w=ClientSize.Width,h=ClientSize.Height;
         menu.Visible=!guest;identity.Visible=guest&&w>=790;connection.Visible=guest;account.Visible=!guest;breadcrumb.Visible=!guest;
-        top.SetBounds(guest?w-238:205,8,guest?218:w-225,44);
-        theme.SetBounds(top.Width-113,5,104,34);connection.SetBounds(top.Width-217,5,96,34);
+        int themeWidth=Math.Max(104,TextRenderer.MeasureText("Tema oscuro",theme.Font).Width+16);
+        int serverWidth=Math.Max(96,TextRenderer.MeasureText("Servidor",connection.Font).Width+16);
+        int guestHeaderWidth=themeWidth+serverWidth+18;
+        top.SetBounds(guest?w-guestHeaderWidth-20:205,8,guest?guestHeaderWidth:w-225,44);
+        theme.SetBounds(top.Width-themeWidth-9,5,themeWidth,34);
+        connection.SetBounds(theme.Left-serverWidth-8,5,serverWidth,34);
         int headerWidth=theme.Left-14,crumbWidth=headerWidth*55/100;
         breadcrumb.SetBounds(14,0,Math.Max(1,crumbWidth-14),44);
         account.SetBounds(crumbWidth,0,Math.Max(1,headerWidth-crumbWidth),44);
@@ -305,10 +321,10 @@ public partial class Agenda {
         c.ForeColor=TextColor;
         if(c is Button){
             var b=(Button)c;
-            bool primary=(string)b.Tag=="primary";
-            bool nav=(string)b.Tag=="nav";
+            bool primary=Equals(b.Tag,"primary");
+            bool nav=Equals(b.Tag,"nav");
             bool active=nav && b.Text==NavigationSection();
-            b.BackColor=primary?blue:active?(dark?Color.FromArgb(41,83,145):Color.FromArgb(201,224,250)):nav?(dark?menu.SurfaceFill:Color.Transparent):FieldColor;
+            b.BackColor=primary?blue:active?(dark?Color.FromArgb(41,83,145):Color.FromArgb(201,224,250)):nav&&dark?menu.SurfaceFill:FieldColor;
             b.ForeColor=primary?Color.White:TextColor;
             b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(38,101,179):dark?Color.FromArgb(43,72,117):Color.FromArgb(217,235,255);
             var date=b as CalendarDayButton;
@@ -322,10 +338,10 @@ public partial class Agenda {
                 glass.UseGlass=!dark;
                 glass.Navigation=nav;
                 glass.Current=active;
-                glass.Fill=nav?b.BackColor:primary?blue:Color.FromArgb(210,247,252,255);
+                glass.PaintBackdrop=PaintButtonBackdrop;
+                glass.Fill=nav?(active?b.BackColor:Color.Transparent):primary?blue:Color.FromArgb(210,247,252,255);
                 glass.Hover=primary?Color.FromArgb(26,71,148):Color.FromArgb(200,224,249);
                 glass.Edge=primary||nav&&!active?Color.Transparent:Line;
-                if(!dark)glass.BackColor=Color.Transparent;
                 glass.Invalidate();
             }
         }
@@ -338,7 +354,7 @@ public partial class Agenda {
         }
         else if(c is Label||c is CheckBox){
             c.BackColor=Color.Transparent;
-            if(c==accessStatus && Equals(c.Tag,"error"))c.ForeColor=dark?Color.LightPink:Color.FromArgb(145,32,51);
+            if(Equals(c.Tag,"error"))c.ForeColor=dark?Color.LightPink:Color.FromArgb(145,32,51);
             if(Equals(c.Tag,"card-title"))c.ForeColor=dark?Color.FromArgb(172,205,251):Color.FromArgb(33,86,147);
         }
         if(c is DataGridView){
@@ -369,6 +385,28 @@ public partial class Agenda {
     void Quiet(Button b){b.Tag="secondary";PaintControl(b);}
     protected override void OnPaintBackground(PaintEventArgs e){
         if(ClientSize.Width<2||ClientSize.Height<2){base.OnPaintBackground(e);return;}
+        PrepareWallpaper();
+        e.Graphics.DrawImageUnscaled(wallpaper,0,0);
+    }
+
+    void PaintButtonBackdrop(Control button,PaintEventArgs e){
+        if(ClientSize.Width<2||ClientSize.Height<2){e.Graphics.Clear(Canvas);return;}
+        PrepareWallpaper();
+        // Compose from the current theme, without reusing a transparent WinForms paint buffer.
+        var origin=button.PointToClient(PointToScreen(Point.Empty));
+        e.Graphics.DrawImage(wallpaper,new Rectangle(origin,wallpaper.Size),new Rectangle(Point.Empty,wallpaper.Size),GraphicsUnit.Pixel);
+        var surfaces=new Stack<Control>();
+        for(Control c=button.Parent;c!=null&&c!=this;c=c.Parent)surfaces.Push(c);
+        foreach(var c in surfaces){
+            var bounds=new Rectangle(button.PointToClient(c.PointToScreen(Point.Empty)),c.ClientSize);
+            var panel=c as GlassPanel;
+            if(panel!=null)panel.PaintSurface(e.Graphics,bounds);
+            var flow=c as BufferedFlow;
+            if(flow!=null)flow.PaintSurface(e.Graphics,bounds);
+        }
+    }
+
+    void PrepareWallpaper(){
         if(wallpaper==null||wallpaper.Size!=ClientSize||wallpaperDark!=dark){
             if(wallpaper!=null)wallpaper.Dispose();
             wallpaper=new Bitmap(ClientSize.Width,ClientSize.Height);
@@ -388,7 +426,6 @@ public partial class Agenda {
                 }
             }
         }
-        e.Graphics.DrawImageUnscaled(wallpaper,0,0);
     }
 
     static void DrawGlow(Graphics graphics,Rectangle bounds,Color center){
@@ -411,7 +448,7 @@ public partial class Agenda {
             bool selected=(e.State&DrawItemState.Selected)!=0;
             using(var background=new SolidBrush(selected?blue:FieldColor))
                 e.Graphics.FillRectangle(background,e.Bounds);
-            string value=e.Index>=0?combo.GetItemText(combo.Items[e.Index]):"Selecciona un ramo";
+            string value=e.Index>=0?combo.GetItemText(combo.Items[e.Index]):label=="Ramo"?"Selecciona un ramo":"";
             var bounds=Rectangle.Inflate(e.Bounds,-8,0);
             TextRenderer.DrawText(e.Graphics,value,combo.Font,bounds,
                 selected?Color.White:TextColor,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
@@ -428,7 +465,7 @@ public partial class Agenda {
             selected?Color.White:TextColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
         e.DrawFocusRectangle();
     }
-    void ArrangeEditor(TextBox title,ComboBox subject,ComboBox kind,ComboBox priority,DateTimePicker date,TextBox description){
+    void ArrangeEditor(TextBox title,ComboBox subject,ComboBox kind,ComboBox priority,TextBox description){
         int full=Math.Max(318,Math.Min(560,body.Width-74));
         int half=(full-20)/2;
         title.Width=subject.Width=description.Width=full;
@@ -437,11 +474,9 @@ public partial class Agenda {
         int start=body.Controls.IndexOf(kind)-1;
         var kindLabel=body.Controls[start];
         var priorityLabel=body.Controls[body.Controls.IndexOf(priority)-1];
-        var dateLabel=body.Controls[body.Controls.IndexOf(date)-1];
-        kind.Width=priority.Width=date.Width=half;
+        kind.Width=priority.Width=half;
         columns.Controls.Add(EditorGroup(kindLabel,kind),0,0);
         columns.Controls.Add(EditorGroup(priorityLabel,priority),1,0);
-        columns.Controls.Add(EditorGroup(dateLabel,date),0,1);
         body.Controls.Add(columns);
         body.Controls.SetChildIndex(columns,start);
         description.Multiline=true;
@@ -472,6 +507,28 @@ public partial class Agenda {
         group.Controls.Add(label);group.Controls.Add(input);
         return group;
     }
+    sealed class DateAndTime : FlowLayoutPanel {
+        readonly DateTimePicker date,time;
+        public event EventHandler ValueChanged;
+
+        public DateAndTime(string label,DateTime value){
+            AutoSize=true;
+            AutoSizeMode=AutoSizeMode.GrowAndShrink;
+            WrapContents=false;
+            Margin=Padding.Empty;
+            date=new DateTimePicker{Format=DateTimePickerFormat.Custom,CustomFormat="dd/MM/yyyy",Width=142,AccessibleName="Fecha de "+label,Value=value};
+            time=new DateTimePicker{Format=DateTimePickerFormat.Custom,CustomFormat="HH:mm",Width=82,ShowUpDown=true,AccessibleName="Hora de "+label,Value=value};
+            Controls.Add(date);Controls.Add(time);
+            date.ValueChanged+=OnValueChanged;time.ValueChanged+=OnValueChanged;
+        }
+
+        public DateTime Value {
+            get{return date.Value.Date.AddHours(time.Value.Hour).AddMinutes(time.Value.Minute);}
+            set{if(Value!=value){date.Value=value;time.Value=value;}}
+        }
+
+        void OnValueChanged(object sender,EventArgs e){if(ValueChanged!=null)ValueChanged(this,EventArgs.Empty);}
+    }
     void AccessPage(string title,string description,Func<Control> build){
         card.SuspendLayout();
         body.SuspendLayout();
@@ -497,13 +554,20 @@ public partial class Agenda {
         bool compact=body.Height<400;
         foreach(Control child in body.Controls){
             if(child is TableLayoutPanel){child.MinimumSize=new Size(width,0);child.Width=width;}
-            else if(child is Button){child.Width=width-AccessCellMargin.Horizontal;child.Height=compact?34:40;}
+            else if(child is Button){
+                child.Width=width-AccessCellMargin.Horizontal;
+                child.Height=compact?34:40;
+                child.Margin=compact?new Padding(3,2,3,2):new Padding(3,5,3,3);
+            }
             else if(child is Label){
                 child.MaximumSize=new Size(width,0);
                 child.Margin=compact?new Padding(3,3,3,2):new Padding(3,8,3,4);
             }
         }
-        if(accessStatus!=null)accessStatus.MinimumSize=new Size(0,compact?15:20);
+        if(accessStatus!=null){
+            accessStatus.MinimumSize=new Size(0,compact?0:20);
+            accessStatus.Visible=!compact||accessStatus.Text.Length>0;
+        }
     }
 
     TableLayoutPanel AccessGrid(bool registration){
@@ -542,6 +606,7 @@ public partial class Agenda {
         if(accessStatus==null||accessStatus.IsDisposed)return;
         accessStatus.Tag=error?"error":"status";
         accessStatus.Text=message;
+        accessStatus.Visible=body.Height>=400||message.Length>0;
 
         PaintControl(accessStatus);
         if(error&&message.Length>0)body.ScrollControlIntoView(accessStatus);

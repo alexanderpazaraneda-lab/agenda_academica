@@ -344,6 +344,43 @@ class Agenda(unittest.TestCase):
                                       reason='Entregada',token='avisos-ensayo-3')).status_code,200)
         self.assertIsNone(alert(a))
 
+    def test_custom_reminder_date_survives_edit_and_reopen(self):
+        import avisos
+        from datetime import datetime,timedelta
+        a=self.auth(0)
+        now=datetime.now(avisos.ZONE).replace(second=0,microsecond=0)
+        due=(now+timedelta(days=3,hours=4)).isoformat(timespec='minutes')[:16]
+        notice=(now+timedelta(days=1,minutes=37)).isoformat(timespec='minutes')[:16]
+        settings=dict(action='new-activity',subject=get(a,'agenda').json['subjects'][0]['id'],
+                      title='Entrega con fecha de aviso elegida',type='Trabajo',priority='Media',due=due,
+                      alarm_enabled=True,reminder=notice,token='personalizado-crear')
+        future=(now+timedelta(days=5)).isoformat(timespec='minutes')[:16]
+        past=(now-timedelta(minutes=5)).isoformat(timespec='minutes')[:16]
+        for bad in (future,past,''):
+            self.assertEqual(post(a,'change',dict(settings,reminder=bad)).status_code,400)
+        result=post(a,'change',settings)
+        self.assertEqual(result.status_code,200,result.json)
+        rid=result.json['id']
+        def activity():return next(x for x in get(a,'agenda').json['activities'] if x['id']==rid)
+        def alert():return next((x for x in get(a,'avisos').json['items'] if x['activity']==rid),None)
+        self.assertEqual(activity()['reminder_local'],notice)
+        self.assertEqual(alert()['scheduled_at'],avisos.instant(notice))
+        generation=alert()['generation']
+        edit=dict(settings,id=rid,action='edit-activity',revision=activity()['revision'],reason='Cambio de entrega',
+                  token='personalizado-editar',due=future)
+        self.assertEqual(post(a,'change',edit).status_code,200)
+        self.assertEqual(activity()['reminder_local'],notice)
+        self.assertEqual(alert()['generation'],generation)
+        for action in ('complete','reopen'):
+            response=post(a,'change',dict(action=action,id=rid,revision=activity()['revision'],
+                                         reason='Comprobación de fecha',token='personalizado-'+action))
+            self.assertEqual(response.status_code,200,response.json)
+            if action=='complete':self.assertIsNone(alert())
+        self.assertEqual(alert()['scheduled_at'],avisos.instant(notice))
+        disabled=dict(edit,revision=activity()['revision'],token='personalizado-desactivar',alarm_enabled=False,reminder='')
+        self.assertEqual(post(a,'change',disabled).status_code,200)
+        self.assertIsNone(alert())
+
     def test_demo_rollback_and_production_guard(self):
         import renovar_demo
         import sqlite3

@@ -12,8 +12,8 @@ def now():
     return int(datetime.now(timezone.utc).timestamp())
 
 
-def instant(value):
-    local = datetime.fromisoformat(d.datetime_value(value, 'actividad'))
+def instant(value, label='la actividad'):
+    local = datetime.fromisoformat(d.datetime_value(value, label))
     utc = local.replace(tzinfo=ZONE, fold=1).astimezone(timezone.utc)
     if utc.astimezone(ZONE).replace(tzinfo=None) != local:
         raise d.DomainError('La hora no existe en Santiago por el cambio de hora.')
@@ -36,7 +36,15 @@ def activity_options(c, rid, b):
             return True, lead
         return rid is None, 0
     enabled, lead = b['alarm_enabled'], b.get('lead_minutes',0)
-    if type(enabled) is not bool or type(lead) is not int or lead not in LEADS:
+    if type(enabled) is not bool:
+        raise d.DomainError('Indica si quieres activar el aviso.')
+    if enabled and 'reminder' in b:
+        due=instant(b.get('due'),'entrega')
+        scheduled=instant(b['reminder'],'aviso')
+        if scheduled>due:
+            raise d.DomainError('El aviso debe ser anterior o igual a la entrega.')
+        return True,(due-scheduled)//60
+    if type(lead) is not int or lead not in LEADS:
         raise d.DomainError('Elige una antelación de aviso disponible.')
     return enabled, lead
 
@@ -47,11 +55,13 @@ def sync(c, activity, recipient, enabled, lead=0, disable=False):
         return
     due = c.execute('select due from activities where id=? and owner=?',(activity,recipient)).fetchone()['due']
     scheduled = instant(due)-lead*60
-    c.execute("""insert into alarms values(?,?,?,?,'pending',?,null,null)
+    change=c.execute("""insert into alarms values(?,?,?,?,'pending',?,null,null)
         on conflict(activity) do update set scheduled_at=excluded.scheduled_at,
         lead_minutes=excluded.lead_minutes,status='pending',generation=excluded.generation,notified_at=null,read_at=null
         where alarms.scheduled_at<>excluded.scheduled_at or alarms.status in ('cancelled','disabled')""",
         (activity,recipient,scheduled,lead,uuid4().hex))
+    if not change.rowcount:
+        c.execute('update alarms set lead_minutes=? where activity=? and lead_minutes<>?',(lead,activity,lead))
 
 
 def migrate_existing(c):

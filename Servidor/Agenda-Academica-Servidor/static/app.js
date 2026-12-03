@@ -1,6 +1,8 @@
 const app=document.querySelector('main'), nav=document.querySelector('nav'), dialog=document.querySelector('dialog'), form=document.querySelector('#editor');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(t,id,cls='')=>`<button type="button" class="${cls}" data-act="${esc(id)}">${esc(t)}</button>`;
+const navButton=(label,id,active=false)=>btn(label,id).replace('<button',
+ `<button aria-label="${esc(label)}"${active?' aria-current="page"':''}`);
 const pages={hoy:'Hoy',calendario:'Calendario',actividades:'Actividades',horario:'Horario',plan:'Mi malla',avisos:'Avisos'};
 let page=location.pathname.slice(1)||'hoy',session,owner,data,plan,term='',filter='',month=0,calendarDay='',editing,requestKey;
 const current=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).replace(' ','T');
@@ -35,6 +37,7 @@ function login(message='',focus=false){
 async function boot(signingIn=false){
  session=await api('session');
  owner=session.agendas[0]?.id;
+ if(signingIn){page='hoy';term='';filter='';month=0;calendarDay=''}
  beginReminders();
  await refresh(signingIn);
 }
@@ -88,7 +91,8 @@ function render(){
  else if(!Object.hasOwn(pages,page)||(page==='avisos'&&session.user.role!=='estudiante'))page='hoy';
  if(location.pathname!=='/'+page)history.replaceState(null,'','/'+page);
  document.querySelector('#section').textContent=page==='administracion'?'Administración':page==='catalogo'?'Catálogo':pages[page];
- nav.innerHTML=(admin?((session.user.system_admin?btn('Alumnos','nav:administracion'):btn('Revisiones','nav:catalogo'))):Object.entries(pages).filter(([k])=>k!=='avisos'||session.user.role==='estudiante').map(([k,v])=>btn(v,'nav:'+k).replace('<button',k===page?'<button aria-current="page"':'<button')).join(''))+btn('Salir','salir');
+ nav.innerHTML=(admin?(session.user.system_admin?navButton('Alumnos','nav:administracion',true):navButton('Revisiones','nav:catalogo',true)):
+   Object.entries(pages).filter(([k])=>k!=='avisos'||session.user.role==='estudiante').map(([k,v])=>navButton(v,'nav:'+k,k===page)).join(''))+navButton('Salir','salir');
  document.querySelector('#nombre').textContent=session.user.name;document.querySelector('#perfil').textContent=session.user.perfil;
  if(session.user.system_admin && page==='administracion'){app.innerHTML='<h1>Alumnos</h1><p id="error" role="alert"></p>';adminStudents().catch(showError);return}
  if(admin){app.innerHTML='<h1>Solicitudes de malla</h1><section id="sol" class="card"></section>';api('reviews').then(rs=>{const el=document.querySelector('#sol');if(el)el.innerHTML=rs.length?rs.map(r=>'<div class="row"><span>'+esc(institutionLabel(r.institution))+' · '+esc(r.career)+'</span>'+(r.resolution?esc(r.resolution):btn('Registrar revisión','resolve:'+r.id))+'</div>').join(''):'Sin solicitudes de revisión.'}).catch(showError);return}
@@ -97,8 +101,8 @@ function render(){
  if(page==='hoy'){
    const pending=data.activities.filter(a=>!a.completed).sort((a,b)=>a.due.localeCompare(b.due));
    const late=pending.filter(a=>a.due<current());
-   body='<section class="card"><h2>Clases de hoy</h2>'+classes(data.slots.filter(s=>s.day===weekday()))+'</section><section class="card"><h2>'+(session.user.perfil==='Docente'?'Pr�ximas actividades':'Pr�ximas entregas')+'</h2>'+rows(pending.filter(a=>a.due>=current()).slice(0,6))+'</section>';
-   if(late.length)body+='<section class="card"><h2>Pendientes de d�as anteriores</h2>'+rows(late)+'</section>';
+   body='<section class="card"><h2>Clases de hoy</h2>'+classes(data.slots.filter(s=>s.day===weekday()))+'</section><section class="card"><h2>'+(session.user.perfil==='Docente'?'Próximas actividades':'Próximas entregas')+'</h2>'+rows(pending.filter(a=>a.due>=current()).slice(0,6))+'</section>';
+   if(late.length)body+='<section class="card"><h2>Pendientes de días anteriores</h2>'+rows(late)+'</section>';
  }
  if(page==='actividades'){body=`<div class="bar"><label>Buscar<input id="q" value="${esc(term)}"></label><label>Estado<select id="filter"><option value="">Todas</option><option value="pending">Pendientes</option><option value="closed">Cerradas</option><option value="trash">Papelera</option></select></label></div><div id="list"></div><div class="bar"><a href="/api/ics?owner=${encodeURIComponent(owner)}">Exportar ICS</a><a href="/api/backup?owner=${encodeURIComponent(owner)}">Respaldo JSON</a>${data.write?btn('Importar respaldo','import'):''}</div>`}
  if(page==='horario')body=classes(data.slots)+(data.write?(data.subjects.length?btn('Agregar clase','slot:0'):btn('Elegir mis ramos','nav:plan')):'');
@@ -193,21 +197,32 @@ function editor(a={}){
  if(a.subject&&!choices.some(([value])=>value===chosen))choices.unshift([chosen,sub(a.subject)]);
  if(!choices.length){page='plan';render();return}
  if(!a.id)choices.unshift(['','Selecciona un ramo']);
- editing={...a};requestKey=crypto.randomUUID();popup(`<h2>${a.id?'Editar actividad':'Nueva actividad'}</h2>${field('Título','title',a.title)}<label>Asignatura${options('activitySubject',choices,chosen)}</label>${field('Fecha y hora de entrega (Santiago)','due',a.due,'datetime-local')}<label>Tipo${options('type',['Prueba','Control','Trabajo','Presentación','Proyecto','Otra'].map(x=>[x,x]),a.type)}</label><label>Prioridad${options('priority',['Media','Alta','Baja'].map(x=>[x,x]),a.priority)}</label><div class="alarm-fields"><label class="coursecheck"><input type="checkbox" name="alarmEnabled" ${!a.id||a.alarm_enabled?'checked':''}> Activar aviso</label><label>Antelación${options('lead',[['0','A la hora de entrega'],['1','1 minuto antes'],['5','5 minutos antes'],['10','10 minutos antes'],['15','15 minutos antes'],['30','30 minutos antes'],['60','1 hora antes'],['1440','1 día antes']],String(a.lead_minutes??0))}</label><output id="alarmPreview" aria-live="polite"></output></div><label>Descripción<textarea name="description">${esc(a.description)}</textarea></label>${a.id?field('Motivo','reason'):''}<button class="primary">Guardar</button>`);form.dataset.op='edit';
- const {due,lead,alarmEnabled}=form.elements;
- const preview=form.querySelector('#alarmPreview');
- let previewRequest=0;
- const update=async()=>{
-   const sequence=++previewRequest;
-   lead.disabled=!alarmEnabled.checked;
-   preview.textContent='';
-   if(lead.disabled||!due.value)return;
-   try{
-     const result=await api('aviso-hora?'+new URLSearchParams({due:due.value,lead:lead.value}));
-     if(sequence===previewRequest&&preview.isConnected)preview.textContent='Aviso en Santiago · '+formatAlarm(result.local_time);
-   }catch(error){if(sequence===previewRequest&&preview.isConnected)preview.textContent=error.message}
+ const savedReminder=a.reminder_local||a.reminder;
+ editing={...a};requestKey=crypto.randomUUID();
+ popup(`<h2>${a.id?'Editar actividad':'Nueva actividad'}</h2>
+   ${field('Título','title',a.title)}<label>Asignatura${options('activitySubject',choices,chosen)}</label>
+   <label>Tipo${options('type',['Prueba','Control','Trabajo','Presentación','Proyecto','Otra'].map(x=>[x,x]),a.type)}</label>
+   <label>Prioridad${options('priority',['Media','Alta','Baja'].map(x=>[x,x]),a.priority)}</label>
+   ${field('Fecha y hora de entrega (Santiago)','due',a.due,'datetime-local')}
+   <label>Descripción<textarea name="description">${esc(a.description)}</textarea></label>
+   <div class="alarm-fields">
+     <label class="coursecheck"><input type="checkbox" name="alarmEnabled" ${!a.id||a.alarm_enabled?'checked':''}> Activar aviso</label>
+     <div id="reminderField">${field('Fecha y hora del aviso (Santiago)','reminder',a.alarm_enabled?savedReminder||a.due:a.due,'datetime-local')}</div>
+   </div>${a.id?field('Motivo','reason'):''}<button class="primary">Guardar</button>`);
+ form.dataset.op='edit';
+ const {due,reminder,alarmEnabled}=form.elements;
+ let followDue=!a.alarm_enabled||!savedReminder;
+ const update=()=>{
+   reminder.disabled=!alarmEnabled.checked;
+   form.querySelector('#reminderField').hidden=reminder.disabled;
+   reminder.max=due.value;
+   reminder.setCustomValidity(!reminder.disabled&&due.value&&reminder.value>due.value?
+     'El aviso debe ser anterior o igual a la entrega.':'');
  };
- due.oninput=lead.onchange=alarmEnabled.onchange=update;update();
+ due.oninput=()=>{if(followDue)reminder.value=due.value;update()};
+ reminder.oninput=()=>{followDue=false;update()};
+ alarmEnabled.onchange=update;
+ update();
 }
 function showError(x){const el=dialog.open?form.querySelector('[role=alert]'):document.querySelector('#error');if(el)el.textContent=x.message;else if(!session)login()}
 let pendingSlot, preview;
@@ -252,9 +267,8 @@ form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||
      const [kind,...id]=values.activitySubject.split(':');
      delete values.activitySubject;
      values.alarm_enabled=!!form.elements.alarmEnabled.checked;
-     values.lead_minutes=Number(values.lead)||0;
+     values.reminder=values.alarm_enabled?values.reminder:'';
      delete values.alarmEnabled;
-     delete values.lead;
      values[kind]=id.join(':');
    }
    await act({...values,id:editing.id,revision:editing.revision,token:requestKey,action:op==='edit'?(editing.id?'edit-activity':'new-activity'):op});

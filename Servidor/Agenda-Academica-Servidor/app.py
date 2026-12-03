@@ -260,6 +260,7 @@ def api(op):
                     activity['alarm_enabled']=bool(alarm and alarm['status'] not in ('cancelled','disabled'))
                     activity['lead_minutes']=alarm['lead_minutes'] if alarm else 0
                     activity['alert_at']=datetime.fromtimestamp(alarm['scheduled_at'],timezone.utc).isoformat() if activity['alarm_enabled'] else None
+                    activity['reminder_local']=avisos.local_time(alarm['scheduled_at']) if activity['alarm_enabled'] else ''
             if owner!=u['id']:
                 for activity in a['activities']:
                     activity['reminder']=''
@@ -294,10 +295,11 @@ def api(op):
                     enabled,lead=avisos.activity_options(c,rid,b)
                     if 'alarm_enabled' in b:
                         # Retain the previous value on an unrelated edit of a past activity.
-                        reminder=avisos.local_time(avisos.instant(b.get('due'))-lead*60) if enabled else ''
-                        if enabled and avisos.instant(b['due'])-lead*60<=avisos.now() and (
+                        scheduled=avisos.instant(b.get('due'),'entrega')-lead*60 if enabled else None
+                        reminder=avisos.local_time(scheduled) if enabled else ''
+                        if enabled and scheduled<=avisos.now() and (
                                 previous is None or b['due']!=previous['due'] or reminder!=previous['reminder']):
-                            raise d.DomainError('La antelación deja el aviso en el pasado. Acércalo a la entrega.')
+                            raise d.DomainError('Elige una fecha y hora de aviso futura.')
                         b=dict(b,reminder=reminder if reminder<=b['due'] else '')
                     validate_activity_time(b,previous)
                     if b.get('course'):
@@ -319,10 +321,11 @@ def api(op):
             elif action in ('complete','trash'):
                 avisos.sync(c,rid,owner,False)
             elif action in ('restore','reopen'):
-                existing=c.execute("select lead_minutes from alarms where activity=? and status<>'disabled'",(rid,)).fetchone()
+                existing=c.execute("select scheduled_at from alarms where activity=? and status<>'disabled'",(rid,)).fetchone()
                 activity=c.execute('select completed,due from activities where id=?',(rid,)).fetchone()
-                if existing and not activity['completed'] and avisos.instant(activity['due'])-existing[0]*60>avisos.now():
-                    avisos.sync(c,rid,owner,True,existing[0])
+                if existing and not activity['completed'] and existing['scheduled_at']>avisos.now():
+                    lead=(avisos.instant(activity['due'])-existing['scheduled_at'])//60
+                    if lead>=0:avisos.sync(c,rid,owner,True,lead)
             c.execute('insert into writes values(?,?,?,?)',(owner,token,digest,rid))
             return {'id':rid}
         return extra(c,op,post,owner,u,b)

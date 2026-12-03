@@ -69,3 +69,11 @@ Se agregó una clase de sábado desde Horario en una copia de ensayo. La clase a
 Pasaron 21 pruebas de servidor. Se comprobaron el reinicio del contador tras un acceso válido, el bloqueo de 15 minutos tras cinco fallos, el vencimiento exacto, la revocación de sesiones y la reactivación anticipada por Administración. La cuenta administradora inició sesión por RUT y pudo reactivar a un estudiante. El bloqueo automático también se comprobó con una cuenta docente.
 
 En la copia local se verificó el inicio con RUT y contraseña de las diez cuentas, incluidos los RUT con puntos. La actualización de identificadores conservó los permisos, las contraseñas y las agendas existentes.
+
+## Repintado y navegación de la interfaz
+
+En Windows a 120 DPI (125 %) se alternaron los temas y se repintó solo una parte de cada botón del inicio, incluido el botón deshabilitado. Se comprobó el contraste de los bordes y que ambos botones de inicio y las dos opciones de la cabecera caben en una ventana de 640 × 500. Se recorrieron el registro, el acceso y las pantallas principales de los cinco perfiles. En Chrome se comprobaron el nuevo inicio al cambiar de cuenta y el calendario a 360 px.
+
+## Fecha y hora del aviso
+
+En Windows y Chrome se creó una actividad con un aviso en una fecha y hora distinta de la entrega. Al editarla, el formulario mantuvo la hora guardada. La prueba de servidor también comprobó que mover la entrega y reabrir la actividad conserva la hora del aviso, y que se rechazan una fecha pasada y un aviso posterior a la entrega. Pasaron las 22 pruebas de la API.
