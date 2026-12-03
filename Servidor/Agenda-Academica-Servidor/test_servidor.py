@@ -118,6 +118,26 @@ class Agenda(unittest.TestCase):
         change('block')
         self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,401)
         self.assertEqual(set(get(manager,'admin').json),{'accounts'})
+    def test_optional_invitation_with_pending_approval(self):
+        from secrets import token_urlsafe
+        guest,manager=client(),self.auth(5)
+        for index,blank in enumerate(({}, {'invite':''}, {'invite':'  '})):
+            body=str(98123010+index)
+            rut=body+'-'+dv(body)
+            password=token_urlsafe(16)
+            registration=dict(rut=rut,first='Estudiante',last='Invitado',email=f'invitado{index}@example.invalid',
+                              password=password,confirm=password)
+            self.assertEqual(post(manager,'admin',dict(action='invite',rut=rut)).status_code,200)
+            self.assertEqual(post(guest,'register',dict(registration,invite='codigo-incorrecto')).status_code,403)
+            result=post(guest,'register',dict(registration,**blank))
+            self.assertEqual(result.status_code,200)
+            self.assertTrue(result.json['pending'])
+            self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,401)
+            account=next(row for row in get(manager,'admin').json['accounts'] if row['rut']==rut)
+            self.assertTrue(account['pending'])
+            self.assertEqual(post(manager,'admin',dict(action='activate',target=account['id'])).status_code,200)
+            self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,200)
+            post(guest,'logout',{})
     def test_login_profile(self):
         a=self.accounts[0]
         guest=client()
@@ -158,11 +178,3 @@ class Agenda(unittest.TestCase):
         self.assertGreaterEqual(post(c,'import',{'backup':blob}).status_code,400)
         self.assertFalse(any(a['id']=='nuevo-ensayo' for a in get(c,'agenda').json['activities']))
 if __name__=='__main__':unittest.main()
-
-
-
-
-
-
-
-

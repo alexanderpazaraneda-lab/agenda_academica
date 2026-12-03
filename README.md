@@ -8,7 +8,7 @@ Aplicación de escritorio para Windows que permite organizar clases, entregas y 
 
 1. Descarga y extrae el repositorio en un equipo Windows con .NET Framework 4.8.
 2. Abre [Academia.exe](Academia.exe). En **Servidor**, escribe el origen HTTPS donde está instalada la API y pulsa **Probar y guardar**. Para pruebas en el mismo equipo puedes usar `http://127.0.0.1:8765`.
-3. Elige **Crear cuenta de estudiante** o ingresa con una cuenta existente. En **Carrera y ramos**, selecciona la institución, carrera y plan. Inscribe un ramo de la malla o añade un ramo personal para empezar a registrar actividades.
+3. Elige **Crear cuenta de estudiante** o ingresa con una cuenta existente. Si el RUT tiene una invitación vigente, Administración debe activar la cuenta después de registrarla. Puedes dejar el código vacío. En **Mi plan**, selecciona la institución, carrera y plan. Inscribe un ramo de la malla o añade un ramo personal para empezar a registrar actividades.
 
 ## Qué puede hacer cada perfil
 
@@ -43,4 +43,3 @@ Al modificar una función, actualiza la guía que describe su uso. Si cambian la
 El acceso utiliza la tarjeta de dos columnas, el distintivo azul y la tipografía de títulos de la web. La ventana adapta la tarjeta al ancho disponible. El registro agrupa los campos en dos columnas y permite mostrar la contraseña. El tema claro u oscuro se guarda en el perfil local de Windows.
 
 Después de entrar, **Hoy** reúne las clases y próximas entregas. **Actividades** incluye la búsqueda y exportación. **Calendario** abre el mes y permite revisar las actividades de cada día. **Mi plan** reúne ramos, carreras y sedes. Administración dispone de una tabla de personas con búsqueda; Coordinación revisa solicitudes de malla. El diseño nativo se encuentra en [Interfaz.cs](Fuentes/Interfaz.cs).
-

@@ -13,9 +13,14 @@ def digest(value):
 def register(c, b):
     rut=canonical(b.get('rut'))
     code=b.get('invite','')
+    if not isinstance(code,str):
+        raise DomainError('Ingresa un código de invitación válido.')
+    code=code.strip()
     invite=c.execute('select * from invitations where rut=? and until>?',(rut,int(time.time()))).fetchone()
-    if (code or invite) and (not invite or not isinstance(code,str) or not hmac.compare_digest(invite['digest'],digest(code.strip()))):
+    if code and (not invite or not hmac.compare_digest(invite['digest'],digest(code))):
         raise DomainError('La invitación es inválida o ha vencido.',403)
+    # Conserva la revisión de Administración para RUT con invitación vigente.
+    pending=invite is not None
     first,last,email,password=(b.get(k,'') for k in ('first','last','email','password'))
     if not all(isinstance(x,str) for x in (first,last,email,password)) or not all(1<=len(x.strip())<=80 for x in (first,last)) or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+',email) or len(email)>254:
         raise DomainError('Revisa el nombre, los apellidos y el correo.')
@@ -23,9 +28,9 @@ def register(c, b):
         raise DomainError('Las contraseñas deben coincidir y tener entre 12 y 128 caracteres.')
     uid=secrets.token_hex(12)
     c.execute('insert into users values(?,?,?,?,0)',(uid,first.strip()+' '+last.strip(),email.strip().lower(),password_hash(password)))
-    c.execute("insert into profiles(user,rut,role,blocked,pending) values(?,?,'estudiante',?,?)",(uid,rut,int(bool(invite)),int(bool(invite))))
+    c.execute("insert into profiles(user,rut,role,blocked,pending) values(?,?,'estudiante',?,?)",(uid,rut,int(pending),int(pending)))
     c.execute('delete from invitations where rut=?',(rut,))
-    return {'ok':True,'pending':bool(invite)}
+    return {'ok':True,'pending':pending}
 
 def admin(c, actor, method, b):
     now=int(time.time())
@@ -53,4 +58,3 @@ def admin(c, actor, method, b):
     elif action!='revoke':raise DomainError('Acción no válida.')
     c.execute('delete from sessions where user_id=?',(target,))
     return {'ok':True}
-
