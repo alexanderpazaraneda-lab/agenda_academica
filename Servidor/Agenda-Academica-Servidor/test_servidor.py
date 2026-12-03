@@ -217,6 +217,31 @@ class Agenda(unittest.TestCase):
         updated=get(student,'agenda').json
         self.assertEqual(len(updated['subjects']),2)
         self.assertTrue(any(a['id']==saved.json['id'] for a in updated['activities']))
+    def test_whole_curriculum_and_future_activity(self):
+        from datetime import datetime,timedelta
+        from zoneinfo import ZoneInfo
+        student=self.auth(1)
+        plan=get(student,'plan').json['plan'][0]
+        request=dict(plan=plan['id'],institution=plan['institution'],career=plan['name'],load_all=True)
+        for _ in range(2):
+            self.assertEqual(post(student,'perfil',request).status_code,200)
+        state=get(student,'plan').json
+        self.assertIsNone(state['semester'])
+        self.assertEqual(len(state['enrolled']),len(state['courses']))
+        self.assertGreater(len({course['term'] for course in state['courses']}),1)
+        now=datetime.now(ZoneInfo('America/Santiago')).replace(second=0,microsecond=0)
+        values=dict(action='new-activity',subject=state['enrolled'][0]['subject'],title='Prueba con horario',
+                    type='Prueba',priority='Media',token='horario-prueba')
+        for due in (now-timedelta(minutes=1),now):
+            response=post(student,'change',dict(values,due=due.strftime('%Y-%m-%dT%H:%M')))
+            self.assertEqual(response.status_code,400)
+        future=(now+timedelta(minutes=2)).strftime('%Y-%m-%dT%H:%M')
+        self.assertEqual(post(student,'change',dict(values,due=future,reminder=now.strftime('%Y-%m-%dT%H:%M'))).status_code,400)
+        response=post(student,'change',dict(values,due=future))
+        self.assertEqual(response.status_code,200)
+        activity=next(row for row in get(student,'agenda').json['activities'] if row['id']==response.json['id'])
+        self.assertEqual(activity['due'],future)
+        self.assertEqual(datetime.fromisoformat(activity['alert_at']),now+timedelta(minutes=2))
     def test_import(self):
         c=self.auth(0);blob=get(c,'backup').json
         self.assertEqual(post(c,'import',{'backup':blob,'preview':True}).json['count'],0)

@@ -13,16 +13,18 @@ async function api(path,body){
  const j=await r.json();if(!r.ok){if(r.status===401 && path!=='login'){session=null;dialog.close();login()}throw Object.assign(new Error(j.error||'Falló la consulta.'),{info:j})}return j;
 }
 const act=(b)=>api('change',{owner,...b});
-function login(){entry(location.pathname==='/registro')}
+function login(){endReminders();entry(location.pathname==='/registro')}
 async function boot(signingIn=false){
  session=await api('session');
  owner=session.agendas[0]?.id;
+ beginReminders();
  await refresh(signingIn);
 }
 async function refresh(signingIn=false){
  if(owner){
    data=await api('agenda?owner='+encodeURIComponent(owner));
    plan=await api('plan?owner='+encodeURIComponent(owner));
+   syncReminders(data);
  }
  if(signingIn && session.user.perfil==='Estudiante' && !plan?.plan?.length)page='plan';
  render();
@@ -55,13 +57,10 @@ function render(){
  if(page==='calendario')body=calendar();
  if(page==='plan'){
    const selected=plan.plan[0];
-   const enrolled=new Set(plan.enrolled.map(item=>item.course));
-   const courses=plan.courses.filter(course=>course.term===plan.semester && enrolled.has(course.id));
    body=`<h2>${esc(selected?.name||'Elige tu carrera')}</h2>
      ${selected?`<p>${esc(selected.institution)} · ${esc(selected.version)}${plan.semester?' · Semestre '+plan.semester:''}</p><p><a href="${esc(selected.source)}" target="_blank" rel="noopener">Fuente oficial</a></p>`:''}
-     ${data.write?btn(selected?'Cambiar carrera o semestre':'Elegir carrera y semestre','chooseplan','primary'):''}
+     ${data.write?btn(selected?'Cambiar carrera o cargar malla':'Elegir carrera','chooseplan','primary'):''}
      ${selected&&!plan.courses.length?'<p>Los ramos de esta malla están pendientes de carga.</p>':''}
-     ${selected&&plan.semester?`<h2>Ramos del semestre ${plan.semester}</h2>${courses.length?'<ul>'+courses.map(c=>'<li>'+esc(c.name)+'</li>').join('')+'</ul>':'<p>Sin ramos agregados a este semestre.</p>'}`:''}
      ${data.subjects.length?`<details><summary>Todos mis ramos (${data.subjects.length})</summary><ul>${data.subjects.map(x=>'<li>'+esc(x.name)+'</li>').join('')}</ul></details>`:''}
      <details><summary>Explorar carreras y sedes</summary><label>Buscar en el directorio de admisión<input id="catalogq"></label>${btn('Ver todas las carreras','catalog')}<section id="directory"></section><h2>Ofertas por sede · SIES 2026</h2><label>Buscar carrera o sede<input id="offerq"></label>${btn('Buscar ofertas','offers')}<div id="offers"></div></details>`;
  }
@@ -73,57 +72,48 @@ function render(){
 }
 async function choosePlan(){
  const plans=await api('planes'), currentPlan=plan.plan[0];
- popup(`<h2>Carrera y semestre</h2><label>Institución<select name="institution"></select></label>
-   <label>Carrera<select name="career"></select></label><label>Malla<select name="plan"></select></label>
-   <label>Semestre<select name="semester"></select></label>
-   <fieldset id="curriculum"><legend>Ramos del semestre</legend><div></div></fieldset>
-   <button class="primary" disabled>Guardar plan y ramos</button>`);
+ popup(`<h2>Elegir carrera</h2><label>Institución<select name="institution"></select></label>
+   <label>Carrera<select name="career"></select></label>
+   <label id="versionLabel" hidden>Malla<select name="plan"></select></label>
+   <p id="curriculumStatus" role="status"></p><button class="primary">Guardar carrera y ramos</button>`);
  form.dataset.op='perfil';
- const {institution,career,plan:version,semester}=form.elements;
- const submit=form.querySelector('.primary'), list=form.querySelector('#curriculum div');
+ const {institution,career,plan:version}=form.elements;
+ const status=form.querySelector('#curriculumStatus'), submit=form.querySelector('.primary');
  const fill=(select,entries)=>select.replaceChildren(...entries.map(([value,label])=>new Option(label,value)));
  const unique=values=>[...new Set(values)].map(value=>[value,value]);
- let courses=[], request=0;
- function renderCourses(){
-   const term=Number(semester.value);
-   list.innerHTML=courses.filter(course=>course.term===term).map(course=>
-     `<label class="coursecheck"><input type="checkbox" name="course" value="${esc(course.id)}" checked> <span>${esc(course.name)}</span></label>`).join('')
-     ||'<p>Los ramos de esta malla están pendientes de carga. Puedes guardar la carrera.</p>';
- }
- async function loadCourses(){
+ let request=0;
+ async function preview(){
    const sequence=++request;
    submit.disabled=true;
-   semester.replaceChildren();
-   list.textContent='Cargando malla…';
+   status.textContent='Cargando malla…';
    try{
      const result=await api('malla?plan='+encodeURIComponent(version.value));
-     if(sequence!==request||!list.isConnected)return;
-     courses=result.courses;
-     const terms=[...new Set(courses.map(course=>course.term))];
-     fill(semester,terms.length?terms.map(term=>[term,'Semestre '+term]):[['','Malla pendiente']]);
-     if(version.value===currentPlan?.id && terms.includes(plan.semester))semester.value=plan.semester;
-     semester.disabled=!terms.length;
-     renderCourses();
+     if(sequence!==request||!status.isConnected)return;
+     status.textContent=result.courses.length
+       ?'Se agregarán los '+result.courses.length+' ramos disponibles de esta malla.'
+       :'Malla pendiente. Puedes guardar la carrera.';
      submit.disabled=false;
-   }catch(error){if(sequence===request&&list.isConnected)showError(error)}
+   }catch(error){if(sequence===request&&status.isConnected)showError(error)}
  }
- function loadVersions(preselect=false){
+ function loadVersions(){
    const entries=plans.filter(p=>p.institution===institution.value&&p.name===career.value);
-   fill(version,entries.map(p=>[p.id,p.version+(p.has_courses?'':' · sin ramos cargados')]));
-   if(preselect && entries.some(p=>p.id===currentPlan?.id))version.value=currentPlan.id;
-   return loadCourses();
+   const published=entries.filter(p=>p.has_courses);
+   const choices=published.length?published:entries.slice(0,1);
+   fill(version,choices.map(p=>[p.id,p.version]));
+   form.querySelector('#versionLabel').hidden=choices.length<2;
+   if(choices.some(p=>p.id===currentPlan?.id))version.value=currentPlan.id;
+   return preview();
  }
  function loadCareers(preselect=false){
    fill(career,unique(plans.filter(p=>p.institution===institution.value).map(p=>p.name)));
    if(preselect&&currentPlan)career.value=currentPlan.name;
-   return loadVersions(preselect);
+   return loadVersions();
  }
  fill(institution,unique(plans.map(p=>p.institution)));
  if(currentPlan)institution.value=currentPlan.institution;
  institution.onchange=()=>loadCareers();
- career.onchange=()=>loadVersions();
- version.onchange=loadCourses;
- semester.onchange=renderCourses;
+ career.onchange=loadVersions;
+ version.onchange=preview;
  await loadCareers(true);
 }
 function popup(html){form.innerHTML=html+'<p role="alert"></p>'+btn('Volver','back');if(!dialog.open)dialog.showModal()}
@@ -139,7 +129,7 @@ function editor(a={}){
  if(a.subject&&!choices.some(([value])=>value===chosen))choices.unshift([chosen,sub(a.subject)]);
  if(!choices.length){page='plan';render();return}
  if(!a.id)choices.unshift(['','Selecciona un ramo']);
- editing={...a};requestKey=crypto.randomUUID();popup(`<h2>${a.id?'Editar actividad':'Nueva actividad'}</h2>${field('Título','title',a.title)}<label>Asignatura${options('activitySubject',choices,chosen)}</label>${field('Entrega','due',a.due,'datetime-local')}<label>Tipo${options('type',['Prueba','Control','Trabajo','Presentación','Proyecto','Otra'].map(x=>[x,x]),a.type)}</label><label>Prioridad${options('priority',['Media','Alta','Baja'].map(x=>[x,x]),a.priority)}</label><label>Aviso<input name="reminder" type="datetime-local" value="${esc(a.reminder)}"></label><label>Descripción<textarea name="description">${esc(a.description)}</textarea></label>${a.id?field('Motivo','reason'):''}<button class="primary">Guardar</button>`);form.dataset.op='edit'}
+ editing={...a};requestKey=crypto.randomUUID();popup(`<h2>${a.id?'Editar actividad':'Nueva actividad'}</h2>${field('Título','title',a.title)}<label>Asignatura${options('activitySubject',choices,chosen)}</label>${field('Fecha y hora de entrega (Santiago)','due',a.due,'datetime-local')}<label>Tipo${options('type',['Prueba','Control','Trabajo','Presentación','Proyecto','Otra'].map(x=>[x,x]),a.type)}</label><label>Prioridad${options('priority',['Media','Alta','Baja'].map(x=>[x,x]),a.priority)}</label><label>Aviso (opcional)<input name="reminder" type="datetime-local" value="${esc(a.reminder)}"></label><label>Descripción<textarea name="description">${esc(a.description)}</textarea></label>${a.id?field('Motivo','reason'):''}<button class="primary">Guardar</button>`);form.dataset.op='edit'}
 function showError(x){const el=dialog.open?form.querySelector('[role=alert]'):document.querySelector('#error');if(el)el.textContent=x.message;else if(!session)login()}
 let pendingSlot, preview;
 document.addEventListener('click',async e=>{const key=e.target.closest('[data-act]')?.dataset.act;if(!key)return;const [op,id]=key.split(':');try{
@@ -160,8 +150,7 @@ document.addEventListener('click',async e=>{const key=e.target.closest('[data-ac
 }catch(x){showError(x)}});
 form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||submit.disabled)return;submit.disabled=true;const values=Object.fromEntries(new FormData(form)),op=form.dataset.op;try{
  if(op==='perfil'){
-   const courses=new FormData(form).getAll('course');
-   await api('perfil',{owner,institution:values.institution,career:values.career,plan:values.plan,semester:Number(values.semester)||null,courses});
+   await api('perfil',{owner,institution:values.institution,career:values.career,plan:values.plan,load_all:true});
  }
  else if(op==='slot')await api('slot',{owner,id:pendingSlot.id,revision:pendingSlot.revision,...values});
  else if(op==='preview'){preview=JSON.parse(await values.file.text());const r=await api('import',{owner,preview:true,backup:preview});popup('<h2>Confirmar importación</h2><p>'+r.count+' actividades nuevas. <a href="/api/backup?owner='+encodeURIComponent(owner)+'">Descargar respaldo actual</a></p><button>Importar</button>');form.dataset.op='import';return}

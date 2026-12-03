@@ -3,7 +3,7 @@ import hashlib,json,os,secrets,sqlite3,time
 from contextlib import closing
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import Flask,request,g,jsonify,send_from_directory,make_response
 import domain as d
 from administracion import admin, register
@@ -18,7 +18,7 @@ dummy=d.password_hash(secrets.token_urlsafe(24))
 API_READ=set('session carreras ofertas reviews planes malla plan shares agenda export.csv backup ics admin'.split())
 API_WRITE=set('login register logout review resolve perfil enroll subject change slot import admin'.split())
 UI_PATHS={'','hoy','actividades','calendario','horario','plan','administracion','registro','catalogo','login'}
-ASSETS={'app.js','panel.js','style.css','favicon.svg'}
+ASSETS={'app.js','panel.js','alertas.js','style.css','favicon.svg'}
 
 @app.before_request
 def check_request():
@@ -84,18 +84,42 @@ def choose_curriculum(c,owner,profile,b):
     plan=keys[0]
     semester=b.get('semester',profile['semester'] if plan==profile['plan'] else None)
     choices=b.get('courses',[])
+    courses=curriculum(c,plan)
+    if b.get('load_all') is True:
+        semester=None
+        choices=[course['id'] for course in courses]
+    else:
+        if not isinstance(choices,list) or len(choices)>100 or not all(isinstance(x,str) for x in choices):
+            raise d.DomainError('Revisa los ramos seleccionados.')
     if semester is not None and (type(semester) is not int or not 1<=semester<=24):
         raise d.DomainError('Selecciona un semestre válido.')
-    if not isinstance(choices,list) or len(choices)>100 or not all(isinstance(x,str) for x in choices):
-        raise d.DomainError('Revisa los ramos seleccionados.')
-    courses=curriculum(c,plan)
-    available={x['id']:x for x in courses if x['term']==semester}
+    available={x['id']:x for x in courses if semester is None or x['term']==semester}
     if (semester is not None and courses and not available) or set(choices)-available.keys():
         raise d.DomainError('Selecciona ramos del semestre y de la malla elegidos.')
     c.execute("update profiles set plan=?,semester=?,verification=case when plan=? then verification else 'Pendiente' end where user=?",(plan,semester,plan,owner))
     for course_id in dict.fromkeys(choices):
         enroll_course(c,owner,available[course_id])
     return {'ok':True}
+
+def santiago_instant(local):
+    zone=ZoneInfo('America/Santiago')
+    instant=local.replace(tzinfo=zone,fold=1).astimezone(timezone.utc)
+    return instant if instant.astimezone(zone).replace(tzinfo=None)==local else None
+
+def validate_activity_time(values, previous):
+    now=datetime.now(timezone.utc)
+    for field,label in (('due','entrega'),('reminder','aviso')):
+        value=values.get(field)
+        if field=='reminder' and not value:
+            continue
+        local=datetime.fromisoformat(d.datetime_value(value,label))
+        if previous is not None and value==previous[field]:
+            continue
+        instant=santiago_instant(local)
+        if instant is None:
+            raise d.DomainError('La hora elegida no existe en el horario de Santiago por el cambio de hora.')
+        if instant<=now:
+            raise d.DomainError(f'Programa la hora de {label} a partir del próximo minuto.')
 
 def academic_role(p):
     return ('Administrador' if p['system_admin'] else 'Docente' if p['jefe'] else {'catalogo':'Coordinación académica','estudiante':'Estudiante','consulta':'Tutor académico'}[p['role']])
@@ -197,7 +221,10 @@ def api(op):
         if op=='agenda' and not post:
             a=d.snapshot(c,u,owner)
             deleted={x[0] for x in c.execute('select t.id from trash t join activities a on a.id=t.id where a.owner=?',(owner,))}
-            for x in a['activities']: x.update(revision=revision(c,x['id']),deleted=x['id'] in deleted)
+            for activity in a['activities']:
+                timestamp=santiago_instant(datetime.fromisoformat(activity['reminder'] or activity['due']))
+                activity.update(revision=revision(c,activity['id']),deleted=activity['id'] in deleted,
+                                alert_at=timestamp.isoformat() if timestamp else None)
             a['trash']=[x for x in a['activities'] if x['deleted']]
             a['activities']=[x for x in a['activities'] if not x['deleted']]
             a['slots']=rows(c,'select s.*,b.name from slots s join subjects b on b.id=s.subject where s.owner=? order by day,start',(owner,))
@@ -225,6 +252,7 @@ def api(op):
                 c.execute('insert into events(activity,actor,action,reason) values(?,?,?,?)',(rid,u['id'],action,reason))
             else:
                 if action in ('new-activity','edit-activity'):
+                    validate_activity_time(b,None if action=='new-activity' else current)
                     if b.get('course'):
                         course_id=b['course']
                         if not isinstance(course_id,str):

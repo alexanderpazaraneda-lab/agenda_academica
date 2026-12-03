@@ -8,7 +8,7 @@ Aplicación de escritorio para Windows que permite organizar clases, entregas y 
 
 1. Descarga y extrae el repositorio en un equipo Windows con .NET Framework 4.8.
 2. Abre [Academia.exe](Academia.exe). En **Servidor**, escribe el origen HTTPS donde está instalada la API y pulsa **Probar y guardar**. Para pruebas en el mismo equipo puedes usar `http://127.0.0.1:8765`.
-3. Elige **Crear cuenta de estudiante** o ingresa con tu RUT y contraseña. La aplicación abre la vista correspondiente a tu cuenta. Si el RUT tiene una invitación vigente, Administración debe activar la cuenta después de registrarla. Puedes dejar el código vacío. En **Mi plan**, elige la institución, carrera, malla y semestre. Los ramos del semestre aparecen marcados. Desmarca los que no cursarás y pulsa **Guardar plan y ramos** para incorporarlos a tu agenda. Las carreras con malla pendiente permiten guardar la selección académica.
+3. Elige **Crear cuenta de estudiante** o ingresa con tu RUT y contraseña. La aplicación abre la vista correspondiente a tu cuenta. Si el RUT tiene una invitación vigente, Administración debe activar la cuenta después de registrarla. Puedes dejar el código vacío. En **Mi plan**, elige la institución y carrera. Pulsa **Guardar carrera y ramos** para cargar toda la malla disponible. Si hay varias versiones de la malla, elige la que corresponda.
 
 ## Qué puede hacer cada perfil
 
@@ -44,4 +44,8 @@ El acceso utiliza la tarjeta de dos columnas, el distintivo azul y la tipografí
 
 Después de entrar, **Hoy** reúne las clases y próximas entregas. **Actividades** incluye la búsqueda y exportación. **Calendario** abre el mes y permite revisar las actividades de cada día. **Mi plan** reúne ramos, carreras y sedes. Administración dispone de una tabla de personas con búsqueda; Coordinación revisa solicitudes de malla. El diseño nativo se encuentra en [Interfaz.cs](Fuentes/Interfaz.cs).
 
-En **Nueva actividad**, el selector muestra los ramos de la malla del semestre elegido y los que ya tienes en la agenda. Si aún no eliges semestre, muestra los ramos disponibles de tu malla. Al guardar una actividad en un ramo nuevo, también se incorpora ese ramo. [Ver el formulario en tema oscuro](docs/actividad-windows.png).
+En **Nueva actividad**, el selector muestra los ramos de la malla disponible y los que ya tienes en la agenda. Al guardar una actividad en un ramo nuevo, también se incorpora ese ramo. [Ver el formulario en tema oscuro](docs/actividad-windows.png).
+
+## Alertas de actividades
+
+En Nueva actividad, elige una fecha y hora de Santiago a partir del próximo minuto. Si dejas vacío el aviso opcional, la alerta usa la hora de entrega. En Windows, puedes minimizar o cerrar la ventana. Academia continúa en el área de notificaciones mientras la sesión esté activa. Pulsa **Salir de Academia** en el icono para terminar el proceso. El navegador muestra el aviso en la pestaña de Academia y puede reproducir el sonido tras una interacción.
