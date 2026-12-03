@@ -2,6 +2,8 @@
 
 Aplicación de escritorio para Windows que permite organizar clases, entregas y ramos. El cliente usa controles nativos WinForms y se conecta a la API de la institución. El catálogo distribuido contiene 1.454 ofertas de educación superior en Chile.
 
+![Inicio de sesión del cliente Windows](docs/inicio-windows.png)
+
 ## Abrir la aplicación
 
 1. Descarga y extrae el repositorio en un equipo Windows con .NET Framework 4.8.
@@ -35,3 +37,10 @@ El código del cliente está en [Fuentes/Academia.cs](Fuentes/Academia.cs). Desd
 En la incorporación al repositorio se compiló el cliente, pasaron las 11 pruebas de la API y se comprobó que los archivos del ZIP coincidían con el código del servidor. Se verificó que la base inicial tiene cero usuarios, sesiones, invitaciones y actividades. El despliegue HTTPS se comprueba en el servidor de destino.
 
 Al modificar una función, actualiza la guía que describe su uso. Si cambian las carreras o mallas, documenta la cobertura y el origen de los datos. Antes de distribuir una versión, regenera los paquetes afectados desde el código probado.
+
+## Interfaz del cliente Windows
+
+El acceso utiliza la tarjeta de dos columnas, el distintivo azul y la tipografía de títulos de la web. La ventana adapta la tarjeta al ancho disponible. El registro agrupa los campos en dos columnas y permite mostrar la contraseña. El tema claro u oscuro se guarda en el perfil local de Windows.
+
+Después de entrar, **Hoy** reúne las clases y próximas entregas. **Actividades** incluye la búsqueda y exportación. **Calendario** abre el mes y permite revisar las actividades de cada día. **Mi plan** reúne ramos, carreras y sedes. Administración dispone de una tabla de personas con búsqueda; Coordinación revisa solicitudes de malla. El diseño nativo se encuentra en [Interfaz.cs](Fuentes/Interfaz.cs).
+

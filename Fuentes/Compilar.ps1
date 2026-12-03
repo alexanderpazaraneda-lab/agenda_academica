@@ -1,4 +1,6 @@
 $ErrorActionPreference='Stop'
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET/Framework/v4.0.30319/csc.exe'
-& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll ("/out:"+ (Join-Path $PSScriptRoot '../Academia.exe')) (Join-Path $PSScriptRoot 'Academia.cs')
+& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll ("/out:"+ (Join-Path $PSScriptRoot '../Academia.exe')) (Join-Path $PSScriptRoot 'Academia.cs') (Join-Path $PSScriptRoot 'Interfaz.cs')
 if($LASTEXITCODE){throw 'Falló la compilación.'}
+
+

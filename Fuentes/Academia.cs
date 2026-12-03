@@ -10,7 +10,7 @@ using System.Web.Script.Serialization;
 using D = System.Collections.Generic.Dictionary<string,object>;
 
 namespace Academia {
-public class Agenda : Form {
+public partial class Agenda : Form {
     readonly FlowLayoutPanel body=new FlowLayoutPanel(), menu=new FlowLayoutPanel();
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     CookieContainer cookies=new CookieContainer();
@@ -28,7 +28,7 @@ public class Agenda : Form {
         body.Dock=DockStyle.Fill;body.AutoScroll=true;body.Padding=new Padding(26,15,10,20);
         menu.Dock=DockStyle.Left;menu.Width=172;menu.BackColor=Color.FromArgb(226,237,248);menu.Padding=new Padding(9,20,4,8);
         foreach(var panel in new[]{menu,body}){panel.FlowDirection=FlowDirection.TopDown;panel.WrapContents=false;}
-        Controls.Add(body);Controls.Add(menu);Login();
+        InitializeSurface();Login();
     }
     static D Map(params object[] args){var d=new D();for(int i=0;i<args.Length;i+=2)d[(string)args[i]]=args[i+1];return d;}
     static string S(D d,string k){return d!=null&&d.ContainsKey(k)?Convert.ToString(d[k]):"";}
@@ -45,38 +45,38 @@ public class Agenda : Form {
             using(var response=ex.Response)using(var reader=new StreamReader(response.GetResponseStream())){string raw=reader.ReadToEnd();D err=null;try{err=json.DeserializeObject(raw) as D;}catch(ArgumentException){}throw new Exception(err==null?"El servidor no reconoció la solicitud.":S(err,"error"));}}
     }
     void Run(Action a){try{UseWaitCursor=true;a();}catch(Exception e){MessageBox.Show(this,e.Message,"Academia",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{UseWaitCursor=false;}}
-    void Page(string title){Clear(body);LabelText(title,21);}
-    void LabelText(string text,int size=10){body.Controls.Add(new Label{Text=text,AutoSize=true,MaximumSize=new Size(585,0),Font=new Font("Segoe UI",size,size>12?FontStyle.Bold:FontStyle.Regular),Margin=new Padding(3,8,3,4)});}
-    TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{Width=360,Text=value,UseSystemPasswordChar=secret};body.Controls.Add(t);return t;}
-    ComboBox Choice(string label,IEnumerable<string> values){LabelText(label);var c=new ComboBox{Width=385,DropDownStyle=ComboBoxStyle.DropDownList};body.Controls.Add(c);Fill(c,values);return c;}
+    void Page(string title){Clear(body);AcceptButton=null;pageName=title;LayoutSurface();LabelText(title,22);}
+    void LabelText(string text,int size=10){body.Controls.Add(new Label{Text=text,AutoSize=true,MaximumSize=new Size(585,0),Font=new Font(size>=20?"Georgia":"Segoe UI",size,size>12?FontStyle.Bold:FontStyle.Regular),Margin=new Padding(3,8,3,4)});}
+    TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{BorderStyle=BorderStyle.FixedSingle,Width=360,Text=value,UseSystemPasswordChar=secret};body.Controls.Add(t);return t;}
+    ComboBox Choice(string label,IEnumerable<string> values){LabelText(label);var c=new ComboBox{Width=360,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};body.Controls.Add(c);Fill(c,values);return c;}
     static void Fill(ComboBox c,IEnumerable<string> values){c.Items.Clear();c.Items.AddRange(values.Cast<object>().ToArray());if(c.Items.Count>0)c.SelectedIndex=0;}
-    Button Button(string text,Action a,bool side=false){var b=new Button{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);return b;}
+    Button Button(string text,Action a,bool side=false){var b=new Button{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);StyleButton(b,side);return b;}
     void Login(){
-        session=null;profile=null;owner=null;agenda=null;Clear(menu);Button("Inicio",Login,true);Button("Servidor",Settings,true);
-        Page("Iniciar sesión");var role=Choice("Perfil académico",roles);var rut=Field("RUT");var pass=Field("Contraseña",true);
-        AcceptButton=Button("Ingresar",()=>SignIn(rut.Text,pass.Text,role.Text));Button("Crear cuenta de estudiante",Register);
+        session=null;profile=null;owner=null;agenda=null;Clear(menu);
+        Page("Iniciar sesión");LabelText("Selecciona tu perfil e ingresa con tu RUT y contraseña.");var role=Choice("Perfil de acceso",new[]{"Selecciona tu perfil"}.Concat(roles));var rut=Field("RUT");var pass=Field("Contraseña",true);
+        ShowPasswords(pass);AcceptButton=Button("Ingresar",()=>{if(role.SelectedIndex<1)throw new Exception("Selecciona tu perfil académico.");SignIn(rut.Text,pass.Text,role.Text);});Quiet(Button("Crear cuenta de estudiante",Register));
     }
     void Settings(){Page("Conexión al servidor");var url=Field("Dirección del servidor",false,server);
         Button("Probar y guardar",()=>{Uri u;if(!Uri.TryCreate(url.Text.Trim(),UriKind.Absolute,out u)||!(u.Scheme=="https"||(u.Scheme=="http"&&u.IsLoopback))||u.AbsolutePath!="/"||u.UserInfo!=""||u.Query!=""||u.Fragment!="")throw new Exception("Usa el origen HTTPS del servidor, o HTTP en localhost.");
             var origin=u.GetLeftPart(UriPartial.Authority);var req=(HttpWebRequest)WebRequest.Create(origin+"/health");req.Timeout=8000;req.AllowAutoRedirect=false;
             using(var res=req.GetResponse())using(var r=new StreamReader(res.GetResponseStream())){var health=json.DeserializeObject(r.ReadToEnd()) as D;if(S(health,"estado")!="disponible")throw new Exception("La API de Academia no está disponible.");}
-            Directory.CreateDirectory(Path.GetDirectoryName(config));File.WriteAllText(config,origin);server=origin;cookies=new CookieContainer();Login();});}
-    void Register(){Page("Crear cuenta de estudiante");var name=Field("Nombres");var last=Field("Apellidos");var rut=Field("RUT");var mail=Field("Correo");var inv=Field("Invitación (opcional)");var pass=Field("Contraseña (mínimo 12 caracteres)",true);var confirm=Field("Confirmar contraseña",true);
-        Button("Crear cuenta",()=>{var r=(D)Api("register",Map("first",name.Text,"last",last.Text,"rut",rut.Text,"email",mail.Text,"invite",inv.Text,"password",pass.Text,"confirm",confirm.Text));if(Flag(r,"pending")){Login();LabelText("Registro pendiente de activación.");}else SignIn(rut.Text,pass.Text,"Estudiante");});}
-    void SignIn(string rut,string pw,string role){Api("login",Map("rut",rut,"password",pw,"perfil",role));session=(D)Api("session");var u=(D)session["user"];profile=S(u,"perfil");Clear(menu);menu.Controls.Add(new Label{AutoSize=true,MaximumSize=new Size(145,0),Text=S(u,"name")+"\n"+profile});
+            Directory.CreateDirectory(Path.GetDirectoryName(config));File.WriteAllText(config,origin);server=origin;cookies=new CookieContainer();Login();});Quiet(Button("Volver al inicio de sesión",Login));}
+    void Register(){Page("Registro de estudiante");var name=Field("Nombres");var last=Field("Apellidos");var rut=Field("RUT");var mail=Field("Correo");var inv=Field("Invitación (opcional)");var pass=Field("Contraseña (mínimo 12 caracteres)",true);var confirm=Field("Confirmar contraseña",true);
+        ArrangeRegistration();ShowPasswords(pass,confirm);Button("Crear cuenta",()=>{var r=(D)Api("register",Map("first",name.Text,"last",last.Text,"rut",rut.Text,"email",mail.Text,"invite",inv.Text,"password",pass.Text,"confirm",confirm.Text));if(Flag(r,"pending")){Login();LabelText("Registro pendiente de activación.");}else SignIn(rut.Text,pass.Text,"Estudiante");});Quiet(Button("Volver al inicio de sesión",Login));}
+    void SignIn(string rut,string pw,string role){Api("login",Map("rut",rut,"password",pw,"perfil",role));session=(D)Api("session");var u=(D)session["user"];profile=S(u,"perfil");Clear(menu);menu.Controls.Add(new Label{AutoSize=true,Text="Agenda académica",Font=new Font("Georgia",13,FontStyle.Bold),Margin=new Padding(6,12,3,22)});
         if(profile=="Administrador")Button("Personas",People,true);
         else if(profile=="Coordinación académica")Button("Solicitudes de malla",Reviews,true);
-        else{Button("Mi agenda",Home,true);Button("Calendario",Calendar,true);Button("Horario",Schedule,true);Button("Carrera y ramos",Plan,true);Button("Buscar oferta",Offers,true);Button("Exportar / importar",Files,true);}
+        else{Button("Hoy",Today,true);Button("Actividades",Home,true);Button("Calendario",Calendar,true);Button("Horario",Schedule,true);Button("Mi plan",Plan,true);}
         Button("Cerrar sesión",()=>{try{Api("logout",Map());}finally{cookies=new CookieContainer();Login();}},true);
         if(profile=="Administrador"){People();return;}if(profile=="Coordinación académica"){Reviews();return;}
         var owners=Rows(session["agendas"]);if(owners.Count==0){Page("Sin agendas asignadas");return;}owner=S(owners[0],"id");
-        if(profile=="Estudiante"&&Rows(((D)Api("plan"+Query()))["plan"]).Count==0)Plan();else Home();
+        if(profile=="Estudiante"&&Rows(((D)Api("plan"+Query()))["plan"]).Count==0)Plan();else Today();
     }
     string Query(){if(String.IsNullOrEmpty(owner))throw new Exception("Falta una agenda asignada.");return "?owner="+Uri.EscapeDataString(owner);}
     bool Write(){return profile=="Estudiante"||profile=="Docente";}
     void RefreshAgenda(){agenda=(D)Api("agenda"+Query());}
     D Post(string op,params object[] args){var d=Map(args);d["owner"]=owner;return (D)Api(op,d);}
-    void Plan(){var p=(D)Api("plan"+Query());RefreshAgenda();Page("Carrera y ramos");var assigned=Rows(p["plan"]);LabelText(assigned.Count==0?"Elige tu carrera para comenzar.":S(assigned[0],"institution")+" · "+S(assigned[0],"name"));
+    void Plan(){var p=(D)Api("plan"+Query());RefreshAgenda();Page("Mi plan");Quiet(Button("Explorar carreras y sedes",Offers));var assigned=Rows(p["plan"]);LabelText(assigned.Count==0?"Elige tu carrera para comenzar.":S(assigned[0],"institution")+" · "+S(assigned[0],"name"));
         foreach(var s in Rows(agenda["subjects"]))LabelText(S(s,"name"));if(!Write())return;
         Button("Elegir carrera y plan",()=>{var all=Rows(Api("planes"));Page("Elegir carrera y plan");var ins=Choice("Institución",all.Select(x=>S(x,"institution")).Distinct());var career=Choice("Carrera",new string[0]);var version=Choice("Plan",new string[0]);List<D> options=null;
             Action versions=()=>{options=all.Where(x=>S(x,"institution")==ins.Text&&S(x,"name")==career.Text).ToList();Fill(version,options.Select(x=>S(x,"version")));};
@@ -84,8 +84,8 @@ public class Agenda : Form {
             Button("Guardar selección",()=>{Post("perfil","institution",ins.Text,"career",career.Text,"plan",S(options[version.SelectedIndex],"id"));Plan();});});
         if(assigned.Count==0)return;var courses=Rows(p["courses"]);if(courses.Count>0){var c=Choice("Ramos de la malla",courses.Select(x=>S(x,"name")));Button("Inscribir ramo",()=>{Post("enroll","course",S(courses[c.SelectedIndex],"id"));Plan();});}
         var personal=Field("Ramo personal");Button("Agregar ramo",()=>{Post("subject","name",personal.Text);Plan();});}
-    void Home(){RefreshAgenda();Page("Mi agenda");var owners=Rows(session["agendas"]);if(owners.Count>1){var who=Choice("Agenda",owners.Select(x=>S(x,"name")));who.SelectedIndex=owners.FindIndex(x=>S(x,"id")==owner);who.SelectedIndexChanged+=(x,y)=>Run(()=>{owner=S(owners[who.SelectedIndex],"id");Home();});}
-        if(Write())Button("Nueva actividad",()=>Editor(null));var filter=Choice("Ver",new[]{"Pendientes","Cerradas","Papelera"});var query=Field("Buscar actividad");
+    void Home(){RefreshAgenda();Page("Actividades");var owners=Rows(session["agendas"]);if(owners.Count>1){var who=Choice("Agenda",owners.Select(x=>S(x,"name")));who.SelectedIndex=owners.FindIndex(x=>S(x,"id")==owner);who.SelectedIndexChanged+=(x,y)=>Run(()=>{owner=S(owners[who.SelectedIndex],"id");Home();});}
+        Quiet(Button("Exportar / importar",Files));if(Write())Button("Nueva actividad",()=>Editor(null));var filter=Choice("Ver",new[]{"Pendientes","Cerradas","Papelera"});var query=Field("Buscar actividad");
         var list=new ListBox{Width=535,Height=175};body.Controls.Add(list);List<D> shown=null;
         Action search=()=>{shown=Rows(agenda[filter.SelectedIndex==2?"trash":"activities"]).Where(a=>(filter.SelectedIndex==2||Flag(a,"completed")==(filter.SelectedIndex==1))&&S(a,"title").IndexOf(query.Text,StringComparison.CurrentCultureIgnoreCase)>=0).OrderBy(a=>S(a,"due")).ToList();list.Items.Clear();foreach(var a in shown)list.Items.Add(S(a,"due").Replace('T',' ')+"   "+S(a,"title"));if(shown.Count>0)list.SelectedIndex=0;};filter.SelectedIndexChanged+=(x,y)=>search();query.TextChanged+=(x,y)=>search();search();
         Action detail=()=>{if(list.SelectedIndex>=0)Detail(shown[list.SelectedIndex],filter.SelectedIndex==2);};Button("Ver detalle",detail);list.DoubleClick+=(x,y)=>Run(detail);}
@@ -100,26 +100,71 @@ public class Agenda : Form {
         if(a!=null){subject.SelectedIndex=subjects.FindIndex(x=>S(x,"id")==S(a,"subject"));kind.SelectedItem=S(a,"type");priority.SelectedItem=S(a,"priority");date.Value=DateTime.Parse(S(a,"due"));}
         var desc=Field("Descripción",false,S(a,"description"));var reminder=Field("Aviso opcional (AAAA-MM-DDTHH:mm)",false,S(a,"reminder"));var reason=a==null?null:Field("Motivo de la edición");
         Button("Guardar actividad",()=>{Post("change","action",a==null?"new-activity":"edit-activity","id",S(a,"id"),"revision",a==null?0:a["revision"],"token",Guid.NewGuid().ToString(),"subject",S(subjects[subject.SelectedIndex],"id"),"title",title.Text,"due",date.Value.ToString("yyyy-MM-ddTHH:mm"),"priority",priority.Text,"type",kind.Text,"description",desc.Text,"reminder",reminder.Text,"reason",reason==null?"":reason.Text);Home();});}
-    void Calendar(){RefreshAgenda();Page("Calendario");var cal=new MonthCalendar{MaxSelectionCount=1};body.Controls.Add(cal);var all=Rows(agenda["activities"]);cal.BoldedDates=all.Select(x=>DateTime.Parse(S(x,"due")).Date).Distinct().ToArray();var list=new ListBox{Width=490,Height=145};body.Controls.Add(list);List<D> items=null;
-        Action refresh=()=>{items=all.Where(x=>S(x,"due").StartsWith(cal.SelectionStart.ToString("yyyy-MM-dd"))).ToList();list.Items.Clear();foreach(var a in items)list.Items.Add(S(a,"due").Substring(11)+" · "+S(a,"title"));if(items.Count>0)list.SelectedIndex=0;};cal.DateChanged+=(x,y)=>refresh();refresh();Button("Ver actividad",()=>{if(list.SelectedIndex>=0)Detail(items[list.SelectedIndex],false);});}
+    void Calendar(){RefreshAgenda();RenderMonth(DateTime.Today);}
+    void RenderMonth(DateTime day){
+        Page("Calendario");var first=new DateTime(day.Year,day.Month,1);var all=Rows(agenda["activities"]);
+        var monthTitle=first.ToString("MMMM yyyy",new System.Globalization.CultureInfo("es-CL"));LabelText(monthTitle,15);
+        var strip=new FlowLayoutPanel{AutoSize=true,WrapContents=false};body.Controls.Add(strip);
+        foreach(int offset in new[]{-1,0,1}){int step=offset;var b=new Button{AutoSize=true,Text=step<0?"Anterior":step>0?"Siguiente":"Hoy",FlatStyle=FlatStyle.Flat};b.Click+=(s,e)=>Run(()=>RenderMonth(step==0?DateTime.Today:first.AddMonths(step)));strip.Controls.Add(b);Quiet(b);}
+        var grid=new TableLayoutPanel{ColumnCount=7,RowCount=7,Width=Math.Max(320,Math.Min(680,body.Width-76)),Height=260,CellBorderStyle=TableLayoutPanelCellBorderStyle.Single};
+        for(int i=0;i<7;i++)grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f/7));
+        grid.RowStyles.Add(new RowStyle(SizeType.Absolute,24));for(int i=0;i<6;i++)grid.RowStyles.Add(new RowStyle(SizeType.Percent,100f/6));
+        string[] days={"Lu","Ma","Mi","Ju","Vi","Sá","Do"};for(int i=0;i<7;i++)grid.Controls.Add(new Label{Text=days[i],Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter},i,0);
+        int start=((int)first.DayOfWeek+6)%7;
+        for(int i=1;i<=DateTime.DaysInMonth(day.Year,day.Month);i++){DateTime value=first.AddDays(i-1);int pos=start+i-1;var count=all.Count(x=>S(x,"due").StartsWith(value.ToString("yyyy-MM-dd")));
+            var b=new Button{Text=i+(count>0?"  •":""),Dock=DockStyle.Fill,Margin=Padding.Empty,FlatStyle=FlatStyle.Flat,AccessibleName=value.ToShortDateString()+" · "+count+" actividades"};b.FlatAppearance.BorderSize=0;b.Tag=value==day.Date?"primary":"secondary";
+            b.Click+=(s,e)=>Run(()=>RenderMonth(value));grid.Controls.Add(b,pos%7,pos/7+1);}
+        body.Controls.Add(grid);LabelText(day.ToString("dd MMMM",new System.Globalization.CultureInfo("es-CL")),15);
+        var items=all.Where(x=>S(x,"due").StartsWith(day.ToString("yyyy-MM-dd"))).ToList();
+        if(items.Count==0)LabelText("Sin actividades.");foreach(var a in items)Quiet(Button(S(a,"due").Substring(11)+"   "+S(a,"title"),()=>Detail(a,false)));
+    }
     void Schedule(){RefreshAgenda();Page("Horario de clases");var days=new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"};var slots=Rows(agenda["slots"]);var list=new ListBox{Width=530,Height=150};body.Controls.Add(list);
         foreach(var s in slots)list.Items.Add(days[Convert.ToInt32(s["day"])-1]+"  "+S(s,"start")+"–"+S(s,"finish")+"  "+S(s,"name"));if(!Write())return;
         Action<D> edit=s=>{var subs=Rows(agenda["subjects"]);if(subs.Count==0){Plan();return;}Page("Clase");var day=Choice("Día",days);var subject=Choice("Ramo",subs.Select(x=>S(x,"name")));if(s!=null){day.SelectedIndex=Convert.ToInt32(s["day"])-1;subject.SelectedIndex=subs.FindIndex(x=>S(x,"id")==S(s,"subject"));}
             var start=Field("Inicio (HH:mm)",false,s==null?"09:00":S(s,"start"));var end=Field("Término (HH:mm)",false,s==null?"10:30":S(s,"finish"));Button("Guardar clase",()=>{Post("slot","id",s==null?null:s["id"],"revision",s==null?0:s["revision"],"day",day.SelectedIndex+1,"subject",S(subs[subject.SelectedIndex],"id"),"start",start.Text,"finish",end.Text);Schedule();});};
         Button("Agregar clase",()=>edit(null));Button("Editar clase seleccionada",()=>{if(list.SelectedIndex>=0)edit(slots[list.SelectedIndex]);});}
-    void Offers(){Page("Oferta académica");var query=Field("Carrera o sede");var list=new ListBox{Width=550,Height=210,HorizontalScrollbar=true};body.Controls.Add(list);List<D> found=null;int offset=0;string search="";
+    void Offers(){Page("Oferta académica");Quiet(Button("Directorio de carreras",DirectoryView));var query=Field("Carrera o sede");var list=new ListBox{Width=550,Height=210,HorizontalScrollbar=true};body.Controls.Add(list);List<D> found=null;int offset=0;string search="";
         Action load=()=>{found=Rows(Api("ofertas?q="+Uri.EscapeDataString(search)+"&offset="+offset));list.Items.Clear();foreach(var r in found)list.Items.Add(S(r,"career")+" · "+S(r,"institution")+" · "+S(r,"campus"));if(found.Count>0)list.SelectedIndex=0;};
         Button("Buscar",()=>{offset=0;search=query.Text;load();});Button("Anterior",()=>{offset=Math.Max(0,offset-50);load();});Button("Siguiente",()=>{if(found.Count==50){offset+=50;load();}});if(Write())Button("Solicitar revisión de malla",()=>{if(list.SelectedIndex>=0){Post("review","offer",found[list.SelectedIndex]["id"]);MessageBox.Show("Solicitud registrada.");}});load();}
+    void DirectoryView(){
+        Page("Directorio de carreras");var items=Rows(Api("carreras"));var search=Field("Buscar carrera o institución");
+        var list=new ListBox{Width=520,Height=235,HorizontalScrollbar=true};body.Controls.Add(list);List<D> shown=null;
+        Action filter=()=>{shown=items.Where(x=>(S(x,"name")+" "+String.Join(" ",(object[])x["labels"])).IndexOf(search.Text,StringComparison.CurrentCultureIgnoreCase)>=0).ToList();list.Items.Clear();foreach(var x in shown)list.Items.Add(S(x,"name")+"  ·  "+String.Join(" / ",(object[])x["labels"]));if(shown.Count>0)list.SelectedIndex=0;};
+        search.TextChanged+=(s,e)=>filter();filter();Action<string> open=url=>{Uri u;if(Uri.TryCreate(url,UriKind.Absolute,out u)&&u.Scheme=="https")System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(u.AbsoluteUri){UseShellExecute=true});};
+        Button("Abrir ficha oficial",()=>{if(list.SelectedIndex>=0)open(S(shown[list.SelectedIndex],"url"));});
+        Button("Ver mallas publicadas",()=>{if(list.SelectedIndex<0)return;var x=shown[list.SelectedIndex];Page(S(x,"name"));var m=(object[])x["mallas"];if(m.Length==0)LabelText("Consulta la ficha oficial para revisar el plan.");foreach(var v in m){var url=Convert.ToString(v);Button("Abrir malla "+(Array.IndexOf(m,v)+1),()=>open(url));}Quiet(Button("Volver al directorio",DirectoryView));});
+    }
     void Reviews(){Page("Solicitudes de malla");var all=Rows(Api("reviews"));if(all.Count==0){LabelText("No hay solicitudes de revisión.");return;}var sel=Choice("Solicitud",all.Select(x=>S(x,"institution")+" · "+S(x,"career")+" · "+S(x,"resolution")));var decision=Field("Resultado de la revisión");Button("Registrar decisión",()=>{Api("resolve",Map("id",all[sel.SelectedIndex]["id"],"decision",decision.Text));Reviews();});}
-    void People(){Page("Comunidad académica");var all=Rows(((D)Api("admin"))["accounts"]);var rut=Field("Invitar estudiante por RUT");Button("Generar invitación",()=>{var result=(D)Api("admin",Map("action","invite","rut",rut.Text));var code=Field("Invitación válida durante 24 horas",false,S(result,"code"));code.ReadOnly=true;code.SelectAll();code.Focus();});
-        var sel=Choice("Persona",all.Select(x=>S(x,"name")+" · "+S(x,"rut")+" · "+(Flag(x,"pending")?"Pendiente":Flag(x,"blocked")?"Inactiva":"Activa")));
-        var role=Choice("Perfil",roles.Take(4));string[] keys={"estudiante","jefe","consulta","catalogo"};
-        Action display=()=>{var r=all[sel.SelectedIndex];role.SelectedIndex=Array.IndexOf(keys,Flag(r,"jefe")?"jefe":S(r,"role"));role.Enabled=!Flag(r,"system_admin");};sel.SelectedIndexChanged+=(x,y)=>display();display();
-        Action<string> change=act=>{var r=all[sel.SelectedIndex];if(Flag(r,"system_admin"))throw new Exception("Esta cuenta está protegida.");if(MessageBox.Show("¿Confirmar el cambio para "+S(r,"name")+"?","Personas",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-            Api("admin",Map("action",act,"target",r["id"],"role",keys[role.SelectedIndex]));People();};
-        Button("Asignar perfil",()=>change("role"));Button("Activar / desactivar acceso",()=>change(Flag(all[sel.SelectedIndex],"blocked")?"activate":"block"));}
+    void People(){
+        Page("Comunidad académica");var all=Rows(((D)Api("admin"))["accounts"]);
+        Button("Invitar estudiante",()=>{Page("Invitación de registro");var rut=Field("RUT del estudiante");
+            Button("Generar invitación",()=>{var result=(D)Api("admin",Map("action","invite","rut",rut.Text));var code=Field("Invitación válida durante 24 horas",false,S(result,"code"));code.ReadOnly=true;code.SelectAll();code.Focus();});Quiet(Button("Volver a personas",People));});
+        LabelText("Personas  ·  "+all.Count,15);var query=Field("Buscar por nombre, RUT o perfil");
+        var grid=new DataGridView{Width=Math.Min(770,Math.Max(350,body.Width-80)),Height=240,BackgroundColor=Paper,
+            ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,
+            AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect,
+            MultiSelect=false,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false};
+        foreach(var h in new[]{"Nombre","RUT","Perfil","Estado"})grid.Columns.Add(h,h);
+        grid.DefaultCellStyle.BackColor=Paper;grid.DefaultCellStyle.ForeColor=TextColor;grid.ColumnHeadersDefaultCellStyle.BackColor=FieldColor;
+        grid.ColumnHeadersDefaultCellStyle.ForeColor=TextColor;grid.GridColor=Line;body.Controls.Add(grid);
+        var role=Choice("Perfil de la persona seleccionada",roles.Take(4));string[] keys={"estudiante","jefe","consulta","catalogo"};
+        Func<D> selected=()=>grid.CurrentRow==null?null:grid.CurrentRow.Tag as D;
+        Action load=()=>{grid.Rows.Clear();foreach(var r in all){int ix=Array.IndexOf(keys,Flag(r,"jefe")?"jefe":S(r,"role"));string name=Flag(r,"system_admin")?"Administrador":roles[ix];
+            if((S(r,"name")+" "+S(r,"rut")+" "+name).IndexOf(query.Text,StringComparison.CurrentCultureIgnoreCase)<0)continue;
+            int n=grid.Rows.Add(S(r,"name"),S(r,"rut"),name,Flag(r,"pending")?"Pendiente":Flag(r,"blocked")?"Inactiva":"Activa");grid.Rows[n].Tag=r;}};
+        Action sync=()=>{var r=selected();role.Enabled=r!=null&&!Flag(r,"system_admin");if(r!=null)role.SelectedIndex=Array.IndexOf(keys,Flag(r,"jefe")?"jefe":S(r,"role"));};
+        grid.SelectionChanged+=(x,y)=>sync();query.TextChanged+=(x,y)=>{load();sync();};load();sync();
+        Action<string> change=act=>{var r=selected();if(r==null||Flag(r,"system_admin"))throw new Exception("Selecciona una cuenta que puedas modificar.");
+            if(MessageBox.Show("¿Confirmar el cambio para "+S(r,"name")+"?","Personas",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            Api("admin",Map("action",act=="toggle"?(Flag(r,"blocked")?"activate":"block"):act,"target",r["id"],"role",keys[role.SelectedIndex]));People();};
+        Button("Asignar perfil",()=>change("role"));Quiet(Button("Activar / desactivar acceso",()=>change("toggle")));
+    }
     void Files(){Page("Exportar e importar");Action<string,string> save=(op,ext)=>{using(var dialog=new SaveFileDialog{FileName="agenda."+ext,Filter=ext.ToUpper()+"|*."+ext}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;var result=Api(op+Query());File.WriteAllText(dialog.FileName,result is string?(string)result:json.Serialize(result),Encoding.UTF8);}};
         Button("Calendario (.ics)",()=>save("ics","ics"));Button("Actividades (.csv)",()=>save("export.csv","csv"));Button("Respaldo (.json)",()=>save("backup","json"));
         if(Write())Button("Importar respaldo",()=>{using(var dialog=new OpenFileDialog{Filter="Respaldo de agenda|*.json"}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;var blob=json.DeserializeObject(File.ReadAllText(dialog.FileName));var preview=Post("import","preview",true,"backup",blob);if(MessageBox.Show("¿Importar "+S(preview,"count")+" actividades nuevas?","Importación",MessageBoxButtons.YesNo)==DialogResult.Yes){Post("import","backup",blob);Home();}}});}
 }
 }
+
+
+
+
