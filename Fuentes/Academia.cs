@@ -17,6 +17,11 @@ using D = System.Collections.Generic.Dictionary<string,object>;
 namespace Academia {
 public partial class Agenda : Form {
     const string AppName="EntreRamos";
+#if PUBLICADO
+    static readonly string PublishedServer="https://alexanderpaz.alwaysdata.net/entreramos";
+#else
+    static readonly string PublishedServer=null;
+#endif
     readonly BufferedFlow body=new BufferedFlow(), menu=new BufferedFlow();
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     CookieContainer cookies=new CookieContainer();
@@ -29,10 +34,12 @@ public partial class Agenda : Form {
     public Agenda(){
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         string initialServer=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"servidor-inicial.txt");
-        bool packaged=File.Exists(initialServer);
+        bool packaged=PublishedServer!=null||File.Exists(initialServer);
         config=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Academia",packaged?"servidor-publicado.txt":"servidor.txt");
         string selected=File.Exists(config)?config:initialServer;
-        server=File.Exists(selected)?File.ReadAllText(selected).Trim().TrimEnd('/'):"http://127.0.0.1:8765";
+        server=File.Exists(selected)
+            ?File.ReadAllText(selected).Trim().TrimEnd('/')
+            :PublishedServer??"http://127.0.0.1:8765";
         Text=AppName; Size=new Size(940,730); MinimumSize=new Size(660,490);StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);ForeColor=ink;BackColor=Color.FromArgb(246,249,252);
         body.Dock=DockStyle.Fill;body.AutoScroll=true;body.Padding=new Padding(26,15,10,20);

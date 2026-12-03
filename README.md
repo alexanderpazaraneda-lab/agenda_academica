@@ -4,7 +4,7 @@ Agenda académica para Windows y navegador con clases, actividades, mallas y avi
 
 ## Abrir y demostrar
 
-1. Abre [Academia.exe](Academia.exe) en Windows con .NET Framework 4.8 o visita la dirección de la aplicación en el navegador. En el ejecutable, **Servidor** permite guardar el origen de la API.
+1. Para Windows con .NET Framework 4.8, descarga [el ZIP de EntreRamos](https://github.com/richardfloresb13-commits/agenda_academica/releases/download/windows-2026.12.03/EntreRamos-Windows-Alwaysdata.zip), extráelo y abre `Academia.exe`. El [ejecutable del repositorio](Academia.exe) y la [versión web](https://alexanderpaz.alwaysdata.net/entreramos/) usan la misma base de datos en Alwaysdata. En el ejecutable, **Servidor** permite cambiar la dirección si hace falta.
 2. Accede con RUT y contraseña. La cuenta determina la pantalla inicial. En **Mi malla**, puedes buscar la carrera y revisar los ramos por semestre.
 3. En **Nueva actividad**, elige un ramo y la fecha y hora de entrega. Con **Activar aviso**, selecciona la fecha y hora en que quieres recibirlo, según la hora de Santiago. En **Avisos** puedes abrir la actividad, marcarla como leída y activar el sonido.
 4. Abre otro navegador con la cuenta de administrador. En **Alumnos**, busca a los dos homónimos de la demo, abre la ficha por carrera, revisa su malla y registra un bloqueo con motivo. En la sesión abierta del alumno, abre una página protegida para comprobar el cierre del acceso. Al desbloquear, el alumno vuelve a entrar con una nueva sesión.
@@ -29,4 +29,4 @@ El navegador recupera los avisos vencidos al volver a entrar. En Windows, EntreR
 - [Cobertura curricular y fuentes oficiales](Servidor/Agenda-Academica-Servidor/COBERTURA.md)
 - [Ficha en móvil](docs/ficha-360.png) · [Alumnos en escritorio](docs/alumnos-escritorio.png) · [Aviso en móvil](docs/aviso-360.png)
 
-Para compilar el cliente, ejecuta `.\Fuentes\Compilar.ps1` desde PowerShell. Para probar el servidor, ejecuta `python -m unittest -v test_servidor` desde su carpeta con el entorno de Python activado.
+Para compilar el cliente, ejecuta `.\Fuentes\Compilar.ps1` desde PowerShell. Agrega `-Publicado` para preconfigurar la dirección de Alwaysdata en el ejecutable. Para probar el servidor, ejecuta `python -m unittest -v test_servidor` desde su carpeta con el entorno de Python activado.
