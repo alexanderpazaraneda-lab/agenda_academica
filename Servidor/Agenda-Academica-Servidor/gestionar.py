@@ -55,7 +55,7 @@ def demo():
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('accion',choices=['migrar','catalogo','demo','servir','respaldo','restaurar','auditar','administrador','matricular','renovar-demo'])
+    parser.add_argument('accion',choices=['migrar','catalogo','demo','servir','respaldo','restaurar','auditar','administrador','matricular','renovar-demo','horarios-demo'])
     parser.add_argument('archivo',nargs='?')
     parser.add_argument('--aplicar',action='store_true')
     parser.add_argument('--respaldo')
@@ -64,6 +64,10 @@ def main():
     if a.accion=='renovar-demo':
         from renovar_demo import renew
         renew(DB,apply=a.aplicar,backup=a.respaldo,credentials=a.credenciales,create=create)
+        return
+    if a.accion=='horarios-demo':
+        from renovar_demo import fill_existing_schedules
+        print('Clases agregadas:',fill_existing_schedules(DB))
         return
     if a.accion=='restaurar':
         if DB.exists():raise SystemExit('Se requiere un destino nuevo.')

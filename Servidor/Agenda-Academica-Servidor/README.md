@@ -27,5 +27,9 @@ Con `AGENDA_ENV=demo` y `AGENDA_DB` apuntando explícitamente a la copia demo, e
 
 El comando renueva seis alumnos y genera contraseñas nuevas. Conserva las cuentas de administrador, docente, tutor y coordinación. Sus credenciales siguen en el TXT privado original. Cada ejecución requiere rutas nuevas de respaldo y de TXT. El aviso próximo se calcula para dos minutos de reloj después del minuto de ejecución. Para repetir la demostración después, programa un nuevo aviso desde **Nueva actividad**.
 
+### Completar horarios en una demo existente
+
+Con `AGENDA_ENV=demo` y `AGENDA_DB` apuntando a la demo, ejecuta `python gestionar.py horarios-demo`. El comando agrega un bloque de ejemplo de lunes a viernes por cada ramo inscrito del semestre que aún no tenga clase. Conserva los horarios existentes y las credenciales. `renovar-demo` incluye esta carga cuando crea los seis alumnos.
+
 - [Operación en el servidor del compañero](GUIA_SERVIDOR.md)
 - [Pruebas de aceptación](PRUEBAS.md)

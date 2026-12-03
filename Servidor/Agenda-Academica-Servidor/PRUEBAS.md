@@ -51,3 +51,7 @@ Se reprodujo el recorrido Actividades → Nueva actividad → Calendario con el 
 ## Transición entre secciones
 
 Al quedar lista la nueva sección, una línea azul bajo el título se dibuja en 240 ms. Se observaron estados intermedios y se verificó que el título y la cuadrícula conservaran su posición. Cambiar de mes deja el acento fijo. La animación respeta el ajuste correspondiente de Windows.
+
+## Horarios de ejemplo
+
+La carga de horarios agregó 41 clases a los seis alumnos de demo, con un bloque por ramo del semestre y sin cruces. Una segunda ejecución agregó cero. Se comprobó que el tutor recibe el horario de la agenda compartida y que el docente conserva su clase previa. En `Academia.exe`, la cuenta de Nicolás mostró sus seis clases de Enfermería. Pasaron las 19 pruebas de servidor, incluida la conservación de una clase editada al volver a cargar horarios.

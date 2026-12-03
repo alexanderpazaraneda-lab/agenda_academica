@@ -23,6 +23,7 @@ PERSONAS=(
 )
 TARGETS=OLD+tuple('demo-alumno-'+str(i) for i in range(1,7))
 PARAMS=','.join('?' for _ in TARGETS)
+CLASS_PERIODS=(('09:00','10:30'),('10:45','12:15'),('14:00','15:30'),('15:45','17:15'))
 
 
 def recognized(c):
@@ -52,6 +53,42 @@ def dependent_counts(c, targets):
         ('grants',f'owner in ({marks}) or viewer in ({marks})')):
         summary[table]=c.execute(f'select count(*) from {table} where {query}',targets*(2 if table=='grants' else 1)).fetchone()[0]
     return summary
+
+
+def fill_schedules(c, owners):
+    added=0
+    for owner in owners:
+        subjects=c.execute('''select s.id from profiles p
+            join subjects s on s.owner=p.user join enrollment e on e.subject=s.id
+            join courses k on k.id=e.course and k.plan=p.plan and k.term=p.semester
+            where p.user=? order by k.rowid,s.id''',(owner,)).fetchall()
+        slots=[tuple(row) for row in c.execute(
+            'select subject,day,start,finish from slots where owner=?',(owner,))]
+        scheduled={subject for subject,_,_,_ in slots}
+        for (subject,) in subjects:
+            if subject in scheduled:
+                continue
+            free=next(((day,start,finish) for start,finish in CLASS_PERIODS for day in range(1,6)
+                       if not any(day==used_day and start<used_finish and used_start<finish
+                                  for _,used_day,used_start,used_finish in slots)),None)
+            if free is None:
+                raise ValueError(f'No quedan bloques de ejemplo disponibles para {owner}.')
+            c.execute('insert into slots(owner,subject,day,start,finish) values(?,?,?,?,?)',(owner,subject,*free))
+            slots.append((subject,*free))
+            scheduled.add(subject)
+            added+=1
+    return added
+
+
+def fill_existing_schedules(database):
+    if os.getenv('AGENDA_ENV') not in ('demo','development','test') or not os.getenv('AGENDA_DB'):
+        raise SystemExit('Indica AGENDA_ENV de demo/desarrollo y una ruta AGENDA_DB explícita.')
+    if not Path(database).is_file():
+        raise SystemExit('La base demo debe existir antes de cargar horarios.')
+    with closing(d.connect(database)) as c,c:
+        c.execute('begin immediate')
+        added=fill_schedules(c,recognized(c))
+    return added
 
 
 def replace_students(c,targets,create):
@@ -100,6 +137,7 @@ def replace_students(c,targets,create):
                             {1:'Aviso próximo',3:'Bloqueado',4:'Sin actividades'}.get(i,'Activo')))
     if c.execute("select 1 from profiles where user='demo-5' and role='consulta'").fetchone():
         c.execute("insert or ignore into grants values('demo-alumno-1','demo-5')")
+    fill_schedules(c,recognized(c))
     return credentials
 
 

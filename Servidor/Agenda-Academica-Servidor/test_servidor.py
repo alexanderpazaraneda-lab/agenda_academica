@@ -321,6 +321,37 @@ class Agenda(unittest.TestCase):
                 self.assertEqual(c.execute("select count(*) from users where id in ('demo-1','demo-2','demo-3','demo-4')").fetchone()[0],4)
                 self.assertFalse(c.execute('pragma foreign_key_check').fetchone())
 
+    def test_demo_schedules_fill_missing_without_overwriting(self):
+        from domain import connect
+        from gestionar import create
+        from renovar_demo import fill_existing_schedules, recognized, replace_students
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as temp:
+            clone=Path(temp)/'demo.sqlite3'
+            with closing(db()) as source,closing(connect(clone)) as copy:
+                source.backup(copy)
+                with copy:
+                    replace_students(copy,recognized(copy),create)
+                    owners=recognized(copy)
+                    counts=dict(copy.execute('select owner,count(*) from slots group by owner'))
+                    enrolled=dict(copy.execute('''select owner,count(*) from subjects
+                        where owner like 'demo-alumno-%' group by owner'''))
+                    self.assertEqual(len(owners),6)
+                    self.assertEqual({owner:counts[owner] for owner in owners},enrolled)
+                    first,second=copy.execute('select id from slots where owner=? order by id limit 2',(owners[0],)).fetchall()
+                    copy.execute("update slots set day=2,start='08:45',finish='10:45' where id=?",first)
+                    copy.execute('delete from slots where id=?',second)
+            with patch.dict(os.environ,{'AGENDA_ENV':'demo','AGENDA_DB':str(clone)}):
+                self.assertEqual(fill_existing_schedules(clone),1)
+                self.assertEqual(fill_existing_schedules(clone),0)
+            with closing(connect(clone)) as copy:
+                self.assertEqual(tuple(copy.execute('select day,start,finish from slots where id=?',first).fetchone()),(2,'08:45','10:45'))
+                self.assertFalse(copy.execute('''select 1 from slots a join slots b
+                    on a.owner=b.owner and a.day=b.day and a.id<b.id
+                    where a.start<b.finish and b.start<a.finish''').fetchone())
+                self.assertFalse(copy.execute('pragma foreign_key_check').fetchone())
+
     def test_import(self):
         c=self.auth(0);blob=get(c,'backup').json
         self.assertEqual(post(c,'import',{'backup':blob,'preview':True}).json['count'],0)
