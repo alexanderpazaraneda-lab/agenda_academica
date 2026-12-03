@@ -1,19 +1,33 @@
-# Ensayo de entrega en Windows
+# Verificación local
 
-Se extrajo el ZIP en un directorio temporal externo al proyecto. Se ejecutaron Python 3.12.16, Flask 3.1.3, Waitress 3.0.2 y Chrome en modo headless utilizando las dependencias instaladas en el equipo. El navegador se conectó al servicio HTTP real en loopback.
+## Procedencia y adaptación
 
-| Comprobación | Resultado observado |
+Agenda vive en `C:/Users/richa/Desktop/Academia-Windows/`. El arranque real de la API es `python gestionar.py servir` y el del cliente es `Academia.exe`. Se revisaron las migraciones, las pruebas y las semillas de Agenda y el contrato y matriz de permisos de la copia local de SEFEL, rama `feature/agenda-simplificada`, revisión `70de8906037d14d5112b69387b07961bac3c25d8`. Se tomó como referencia su bloqueo autorizado, sus pruebas de roles, el control optimista y la verificación de respaldos. En Agenda se reutilizaron las transacciones SQLite, las revisiones de actividad y la revocación de sesiones. El bloqueo académico queda vigente hasta que Administración lo cambie.
+
+## Recorridos observados
+
+| Recorrido | Resultado |
 |---|---|
-| Compilación | `python -m compileall -q .` y comprobación de sintaxis de app.js correctas. |
-| Instalación nueva | `python gestionar.py migrar`, luego `catalogo`, `demo` y `auditar`. Integridad correcta y cero errores de relación. |
-| Actualización con datos | Se creó una base temporal con el esquema V3 y un usuario anterior. La migración conservó el usuario y creó su perfil. |
-| Restauración privada | `python gestionar.py restaurar <respaldo>` en un destino vacío y auditoría correcta. Las seis credenciales del TXT entregado iniciaron sesión en Chrome. |
-| Privacidad y persistencia | Una estudiante creó una actividad desde el navegador. Sobrevivió a la terminación y al arranque de Waitress. El segundo alumno del mismo plan abrió Actividades en una ventana de 390 píxeles y no vio esa actividad. |
-| Navegación y catálogo | Recarga directa de /actividades. El directorio mostró 68 fichas y el selector de carrera incluyó al menos los 63 nombres distintos. Cero errores JavaScript no manejados, respuestas 404 o respuestas 5xx observados durante el recorrido. |
-| Pruebas de integración | Siete pruebas de unittest. Cubren validación de RUT, permisos, bloqueo, selección de ficha sin ramos, rechazo de un ramo existente de otra malla, recarga de catálogo, historial y papelera, importación inválida sin escrituras parciales y edición concurrente. Dos ediciones simultáneas obtuvieron 200 y 409. Repetir la ganadora conservó una sola revisión nueva. |
+| Acceso y alcance | Pruebas API para cuentas de estudiante, tutor y administrador. Acceso cruzado a agendas, exportaciones y avisos restringido. |
+| Dos navegadores | Chrome y Edge independientes. Dos alumnas homónimas aparecen con identificadores parciales y distintas carreras. Se abrió la ficha correcta, se bloqueó la sesión activa, se rechazó un acceso nuevo y se recuperó el historial al desbloquear. Se conservaron los filtros al volver. |
+| Avisos | Se programó desde el formulario, se recargó la página y se avanzó un reloj inyectado solo en el servicio de ensayo. Una sola de dos pestañas mostró el aviso. La otra leyó el estado común. Un aviso vencido con la sesión cerrada se recuperó al regresar. Pruebas API verificaron la reprogramación, la cancelación y los títulos académicos. |
+| Renovación demo | Datos aislados. Antes había 4 alumnos, 15 actividades y 4 ramos. La primera y segunda renovación produjeron 6 alumnos, 5 actividades, 5 avisos y 41 ramos. Dos alumnos por carrera. Integridad y relaciones correctas. Prueba de rollback ante un fallo inyectado y rechazo de producción antes de escribir. |
+| Interfaz | Chrome a 360 px y Edge a 360 y a 1.360 px. Ingreso con Enter, búsqueda con Enter y apertura de un semestre con teclado. La ficha móvil ocupa el ancho del contenido. |
 
-Para repetir las siete pruebas, ejecutar `python -m unittest -v test_servidor` desde la carpeta extraída. Para repetir el ensayo de navegador, restaurar el respaldo privado en desarrollo, abrir dos perfiles independientes de Chrome, ingresar con las dos primeras cuentas, crear una actividad, reiniciar Waitress y recargar /actividades en ambos perfiles.
+## Mallas de los alumnos demo
 
-El recorrido automatizado empleó una ventana móvil simulada y dependencias previamente instaladas. Quedan pendientes el dispositivo móvil físico, DevTools interactivo, la instalación de dependencias en el servidor de destino, el consumo de recursos bajo carga y el proxy HTTPS real. Docker no estaba instalado en el equipo de ensayo. La ruta ejecutada fue Waitress en Windows. SMTP no está implementado. La información curricular pendiente se detalla en COBERTURA.md.
+- Universidad de Chile, Derecho, plan de formación publicado, semestres 1 y 5.
+- Universidad de Chile, Psicología, plan de formación publicado, semestres 2 y 4.
+- Universidad de Chile, Enfermería, Decreto 2026, semestres 3 y 6.
 
-La versión con panel de administración añade una octava prueba de integración. Comprueba invitación de un solo uso, registro pendiente, activación, revocación, cambio de perfil, bloqueo y bitácora.
+La [cobertura](COBERTURA.md) enlaza las publicaciones institucionales y describe la carga parcial de Enfermería. Se usaron los planes institucionales publicados para cada carrera. El alcance de sede o modalidad depende de lo indicado por esa publicación.
+
+Capturas sintéticas en [malla móvil](../../docs/malla-360.png), [ficha móvil](../../docs/ficha-360.png), [alumnos en escritorio](../../docs/alumnos-escritorio.png) y [aviso](../../docs/aviso-360.png).
+
+## Arranque y cliente nativo
+
+Se extrajo el ZIP en una carpeta vacía. Se creó un entorno virtual con Python 3.12.16 y se instalaron las dependencias de requirements.txt. Desde la API extraída se ejecutaron migrar, catalogo, demo, auditar y servir. Pasaron 18 pruebas automatizadas. La comprobación HTTP verificó salud, ingreso, malla de alumno y lista administrativa.
+
+Se compiló Academia.exe con el compilador de .NET Framework y se probó el ejecutable de la distribución. Windows confirmó el evento de notificación con la ventana oculta usando el reloj controlado del ensayo. Se comprobó el control de activación de sonido. La audibilidad depende del equipo y el canal de Windows.
+
+La restauración se verificó en una copia local. Quedan por verificar el proxy HTTPS, Docker y la operación en el servidor del compañero.
