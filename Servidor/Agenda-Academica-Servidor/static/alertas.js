@@ -1,59 +1,72 @@
-const reminders={sessionId:null,since:0,items:[],delivered:new Set(),nextPoll:0,polling:false};
+const alarmState={identity:null,items:[],busy:false};
 let alertAudio;
-document.addEventListener('click',()=>{
- try{
-   if(!alertAudio)alertAudio=new AudioContext();
-   if(alertAudio.state==='suspended')alertAudio.resume().catch(()=>{});
- }catch{}
-},{once:true});
-function syncReminders(snapshot){
- const user=session?.user;
- if(user?.role!=='estudiante'||user.id!==owner)return;
- reminders.items=snapshot.activities.filter(activity=>!activity.completed);
- reminders.nextPoll=Date.now()+15000;
+function ringEnabled(){return localStorage.getItem('agendaSound')==='on'}
+async function toggleAlarmSound(){
+  if(ringEnabled()){
+    localStorage.removeItem('agendaSound');
+  }else{
+    try{
+      alertAudio ||= new AudioContext();
+      await alertAudio.resume();
+      localStorage.setItem('agendaSound','on');
+    }catch{localStorage.removeItem('agendaSound')}
+  }
+  if(page==='avisos')render();
 }
-function presentReminder(activity){
- const card=document.createElement('aside');
- card.className='activity-notice';
- card.setAttribute('role','alert');
- const label=document.createElement('span');
- const time=(activity.reminder||activity.due).slice(11);
- label.textContent=activity.type+' · '+activity.title+' · '+time;
- const dismiss=document.createElement('button');
- dismiss.type='button';dismiss.textContent='Cerrar';dismiss.onclick=()=>card.remove();
- card.append(label,dismiss);document.body.append(card);
- setTimeout(()=>card.remove(),9000);
- if(alertAudio?.state==='running'){
-   const tone=alertAudio.createOscillator(), volume=alertAudio.createGain(), now=alertAudio.currentTime;
-   tone.frequency.value=660;volume.gain.setValueAtTime(.13,now);volume.gain.exponentialRampToValueAtTime(.001,now+.28);
-   tone.connect(volume).connect(alertAudio.destination);tone.start();tone.stop(now+.3);
- }
+async function unlockAlarmSound(){
+  if(!ringEnabled())return;
+  try{alertAudio ||= new AudioContext();await alertAudio.resume()}catch{}
 }
-function beginReminders(){
- const identity=session?.user;
- if(identity?.role!=='estudiante'||identity.id!==owner)return;
- if(reminders.sessionId===identity.id)return;
- reminders.sessionId=identity.id;reminders.since=Date.now();
- reminders.items=[];reminders.delivered.clear();
-}
+function beginReminders(){alarmState.identity=session?.user}
 function endReminders(){
- reminders.sessionId=null;reminders.items=[];reminders.delivered.clear();
- document.querySelectorAll('.activity-notice').forEach(item=>item.remove());
+  alarmState.identity=null;alarmState.items=[];
+  document.querySelectorAll('.activity-notice').forEach(n=>n.remove());
 }
-setInterval(async ()=>{
- const identity=session?.user;
- if(!identity||identity.id!==reminders.sessionId||identity.id!==owner)return;
- const now=Date.now();
- for(const activity of reminders.items){
-   const time=Date.parse(activity.alert_at), key=activity.id+'/'+time;
-   if(!Number.isFinite(time)||time<reminders.since||time>now||reminders.delivered.has(key))continue;
-   reminders.delivered.add(key);
-   if(now-time<=300000)presentReminder(activity);
- }
- if(reminders.polling||now<reminders.nextPoll)return;
- reminders.polling=true;reminders.nextPoll=now+15000;
- try{
-   const snapshot=await api('agenda?owner='+encodeURIComponent(identity.id));
-   if(session?.user===identity)syncReminders(snapshot);
- }catch{}finally{reminders.polling=false;}
-},1000);
+function alertTone(){
+  if(!ringEnabled()||alertAudio?.state!=='running')return;
+  const tone=alertAudio.createOscillator(), level=alertAudio.createGain(), time=alertAudio.currentTime;
+  tone.frequency.value=660;level.gain.setValueAtTime(.09,time);level.gain.exponentialRampToValueAtTime(.001,time+.24);
+  tone.connect(level).connect(alertAudio.destination);tone.start();tone.stop(time+.25);
+}
+function alarmLabel(item){return ({scheduled:'Programado',due:'Vencido · pendiente de lectura',read:'Leído'})[item.state]}
+function formatAlarm(time){return time.replace('T',' · ')}
+function alarmRow(item){
+  return `<div class="row"><div><b>${esc(item.title)}</b><br><small>${formatAlarm(item.local_time)} · ${alarmLabel(item)}</small></div><div class="bar">${btn('Abrir actividad','item:'+item.activity)}${item.state==='due'?btn('Marcar como leído','readalarm:'+item.generation):''}</div></div>`;
+}
+function renderAlarmInbox(){
+  const host=app.querySelector('#alarmItems');
+  if(host)host.innerHTML=alarmState.items.length?alarmState.items.map(alarmRow).join(''):'<p>Sin avisos.</p>';
+  const next=app.querySelector('#nextAlarm');
+  if(next){
+    const pending=alarmState.items.find(item=>item.state==='due'||item.state==='scheduled');
+    next.innerHTML=pending?alarmRow(pending):'<p>Sin avisos pendientes.</p>';
+  }
+}
+function showAlarm(item){
+  const toast=document.createElement('section');
+  toast.className='activity-notice';toast.setAttribute('role','alert');
+  toast.innerHTML=`<div><strong>${esc(item.title)}</strong><br><small>${formatAlarm(item.local_time)}</small></div><div>${btn('Abrir actividad','item:'+item.activity)} ${btn('Marcar como leído','readalarm:'+item.generation)}</div>`;
+  const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Cerrar aviso';dismiss.onclick=()=>toast.remove();
+  toast.append(dismiss);document.body.append(toast);alertTone();
+}
+async function refreshAlarms(){
+  const identity=alarmState.identity;
+  if(!identity||identity.id!==owner||identity.role!=='estudiante'||alarmState.busy)return;
+  alarmState.busy=true;
+  try{
+    const result=await api('avisos');
+    if(alarmState.identity!==identity)return;
+    alarmState.items=result.items;renderAlarmInbox();
+    const due=result.items.find(item=>item.state==='due'&&!item.notified_at);
+    if(due){
+      const result=await api('avisos/claim',{generation:due.generation});
+      if(alarmState.identity===identity&&result.claimed)showAlarm(due);
+    }
+  }catch(error){
+    if(alarmState.identity===identity){
+      const target=app.querySelector('#alarmItems,#nextAlarm');
+      if(target)target.textContent='No se pudieron consultar los avisos. Se reintentará automáticamente.';
+    }
+  }finally{alarmState.busy=false;}
+}
+setInterval(refreshAlarms,2500);

@@ -165,7 +165,7 @@ public partial class Agenda {
             e.DrawFocusRectangle();
         };
     }
-    void ArrangeEditor(TextBox title,ComboBox subject,ComboBox kind,ComboBox priority,DateTimePicker date,TextBox description,TextBox reminder){
+    void ArrangeEditor(TextBox title,ComboBox subject,ComboBox kind,ComboBox priority,DateTimePicker date,TextBox description){
         int full=Math.Max(318,Math.Min(560,body.Width-74));
         int half=(full-20)/2;
         title.Width=subject.Width=description.Width=full;
@@ -175,12 +175,10 @@ public partial class Agenda {
         var kindLabel=body.Controls[start];
         var priorityLabel=body.Controls[body.Controls.IndexOf(priority)-1];
         var dateLabel=body.Controls[body.Controls.IndexOf(date)-1];
-        var reminderLabel=body.Controls[body.Controls.IndexOf(reminder)-1];
-        kind.Width=priority.Width=date.Width=reminder.Width=half;
+        kind.Width=priority.Width=date.Width=half;
         columns.Controls.Add(EditorGroup(kindLabel,kind),0,0);
         columns.Controls.Add(EditorGroup(priorityLabel,priority),1,0);
         columns.Controls.Add(EditorGroup(dateLabel,date),0,1);
-        columns.Controls.Add(EditorGroup(reminderLabel,reminder),1,1);
         body.Controls.Add(columns);
         body.Controls.SetChildIndex(columns,start);
         description.Multiline=true;

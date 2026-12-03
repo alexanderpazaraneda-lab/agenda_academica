@@ -77,11 +77,11 @@ public partial class Agenda : Form {
         bool administrator=Flag(u,"system_admin");
         bool academicCoordinator=S(u,"role")=="catalogo";
         Clear(menu);menu.Controls.Add(new Label{AutoSize=true,Text="Agenda académica",Font=new Font("Segoe UI Semibold",13,FontStyle.Bold),Margin=new Padding(6,12,3,22)});
-        if(administrator)Button("Personas",People,true);
+        if(administrator){Button("Alumnos",StudentList,true);Button("Personas",People,true);}
         else if(academicCoordinator)Button("Solicitudes de malla",Reviews,true);
-        else{Button("Hoy",Today,true);Button("Actividades",Home,true);Button("Calendario",Calendar,true);Button("Horario",Schedule,true);Button("Mi plan",Plan,true);}
+        else{Button("Hoy",Today,true);Button("Actividades",Home,true);Button("Calendario",Calendar,true);Button("Horario",Schedule,true);Button("Mi malla",Plan,true);if(Write())Button("Avisos",Inbox,true);}
         Button("Cerrar sesión",()=>{try{Api("logout",Map());}finally{cookies=new CookieContainer();Login();}},true);
-        if(administrator){People();return;}
+        if(administrator){StudentList();return;}
         if(academicCoordinator){Reviews();return;}
         var owners=Rows(session["agendas"]);if(owners.Count==0){Page("Sin agendas asignadas");return;}owner=S(owners[0],"id");
         if(Write())StartAlerts();
@@ -89,7 +89,7 @@ public partial class Agenda : Form {
     }
     string Query(){if(String.IsNullOrEmpty(owner))throw new Exception("Falta una agenda asignada.");return "?owner="+Uri.EscapeDataString(owner);}
     bool Write(){return profile=="Estudiante"||profile=="Docente";}
-    void RefreshAgenda(){agenda=(D)Api("agenda"+Query());if(Write())UpdateAlerts(agenda);}
+    void RefreshAgenda(){agenda=(D)Api("agenda"+Query());}
     D Post(string op,params object[] args){var d=Map(args);d["owner"]=owner;return (D)Api(op,d);}
     void Plan(){
         var result=(D)Api("plan"+Query());
@@ -199,10 +199,28 @@ public partial class Agenda : Form {
             date.Value=DateTime.Parse(S(activity,"due"));
         }
         var description=Field("Descripción (opcional)",false,S(activity,"description"));
-        var reminder=Field("Aviso (opcional)",false,S(activity,"reminder"));
-        reminder.AccessibleDescription="Formato AAAA-MM-DDTHH:mm";
+        var alarmEnabled=new CheckBox{Text="Activar aviso",AutoSize=true,Checked=activity==null||Flag(activity,"alarm_enabled")};
+        body.Controls.Add(alarmEnabled);
+        int[] minutes={0,1,5,10,15,30,60,1440};
+        var lead=Choice("Antelación",new[]{"A la hora de entrega","1 minuto","5 minutos","10 minutos","15 minutos","30 minutos","1 hora","1 día"});
+        int selected=Array.IndexOf(minutes,activity!=null&&activity.ContainsKey("lead_minutes")?Convert.ToInt32(activity["lead_minutes"]):0);
+        lead.SelectedIndex=Math.Max(0,selected);
+        var exact=new Label{AutoSize=true};body.Controls.Add(exact);
+        Action preview=()=>{
+            lead.Enabled=alarmEnabled.Checked;
+            exact.Text="";
+            if(!alarmEnabled.Checked)return;
+            var time=DateTime.SpecifyKind(date.Value,DateTimeKind.Unspecified);
+            if(Santiago.IsInvalidTime(time)){exact.Text="La hora no existe en Santiago.";return;}
+            var alert=TimeZoneInfo.ConvertTimeFromUtc(TimeZoneInfo.ConvertTimeToUtc(time,Santiago).AddMinutes(-minutes[lead.SelectedIndex]),Santiago);
+            exact.Text="Aviso en Santiago · "+alert.ToString("dd/MM/yyyy HH:mm");
+        };
+        alarmEnabled.CheckedChanged+=(x,y)=>preview();
+        lead.SelectedIndexChanged+=(x,y)=>preview();
+        date.ValueChanged+=(x,y)=>preview();
+        preview();
         var reason=activity==null?null:Field("Motivo de la edición");
-        ArrangeEditor(title,subject,kind,priority,date,description,reminder);
+        ArrangeEditor(title,subject,kind,priority,date,description);
         Button("Guardar actividad",()=>{
             if(subject.SelectedIndex<0)throw new Exception("Selecciona un ramo.");
             var choice=subjects[subject.SelectedIndex];
@@ -210,7 +228,7 @@ public partial class Agenda : Form {
                 "id",S(activity,"id"),"revision",activity==null?0:activity["revision"],"token",Guid.NewGuid().ToString(),
                 "subject",S(choice,"subject"),"course",S(choice,"course"),"title",title.Text,
                 "due",date.Value.ToString("yyyy-MM-ddTHH:mm"),"type",kind.Text,"priority",priority.Text,
-                "description",description.Text,"reminder",reminder.Text,"reason",reason==null?"":reason.Text);
+                "description",description.Text,"alarm_enabled",alarmEnabled.Checked,"lead_minutes",minutes[lead.SelectedIndex],"reason",reason==null?"":reason.Text);
             Home();
         });
         Quiet(Button("Volver a actividades",Home));
@@ -271,7 +289,9 @@ public partial class Agenda : Form {
         grid.SelectionChanged+=(x,y)=>sync();query.TextChanged+=(x,y)=>{load();sync();};load();sync();
         Action<string> change=act=>{var r=selected();if(r==null||Flag(r,"system_admin"))throw new Exception("Selecciona una cuenta que puedas modificar.");
             if(MessageBox.Show("¿Confirmar el cambio para "+S(r,"name")+"?","Personas",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-            Api("admin",Map("action",act=="toggle"?(Flag(r,"blocked")?"activate":"block"):act,"target",r["id"],"role",keys[role.SelectedIndex]));People();};
+            string operation=act=="toggle"?(Flag(r,"blocked")?"activate":"block"):act;
+            if(act=="toggle" && S(r,"role")=="estudiante" && !Flag(r,"jefe")){StudentCard(S(r,"id"));return;}
+            Api("admin",Map("action",operation,"target",r["id"],"role",keys[role.SelectedIndex]));People();};
         Button("Asignar perfil",()=>change("role"));Quiet(Button("Activar / desactivar acceso",()=>change("toggle")));
     }
     void Files(){Page("Exportar e importar");Action<string,string> save=(op,ext)=>{using(var dialog=new SaveFileDialog{FileName="agenda."+ext,Filter=ext.ToUpper()+"|*."+ext}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;var result=Api(op+Query());File.WriteAllText(dialog.FileName,result is string?(string)result:json.Serialize(result),Encoding.UTF8);}};
@@ -279,7 +299,3 @@ public partial class Agenda : Form {
         if(Write())Button("Importar respaldo",()=>{using(var dialog=new OpenFileDialog{Filter="Respaldo de agenda|*.json"}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;var blob=json.DeserializeObject(File.ReadAllText(dialog.FileName));var preview=Post("import","preview",true,"backup",blob);if(MessageBox.Show("¿Importar "+S(preview,"count")+" actividades nuevas?","Importación",MessageBoxButtons.YesNo)==DialogResult.Yes){Post("import","backup",blob);Home();}}});}
 }
 }
-
-
-
-

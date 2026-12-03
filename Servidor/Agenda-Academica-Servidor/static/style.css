@@ -38,3 +38,28 @@ input,select,textarea{padding:9px 11px;border-radius:9px}
 dialog textarea{min-height:74px;resize:vertical}button.primary{min-height:38px}
 
 body .activity-notice{position:fixed;inset:auto 18px 18px auto;display:flex;flex-direction:row;gap:10px;align-items:center;width:auto;max-width:min(430px,90vw);background:var(--paper);box-shadow:0 8px 28px #0c21464a;z-index:5;padding:12px 14px}
+
+:root{--glass-edge:#a7c6eb;--glass:#e8f3ffbd;--stable:#f8fbff}
+html.dark{--glass-edge:#365884;--glass:#15365dbd;--stable:#112742}
+aside,header,.activity-notice{border-color:var(--glass-edge);background:var(--stable)}
+@supports (backdrop-filter: blur(12px)){aside,header,.activity-notice{background:var(--glass);backdrop-filter:blur(12px)}}
+main .card,dialog,.access{background:var(--stable)}
+.admin-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.admin-layout:has(#studentDetail:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(275px,.72fr)}
+.admin-layout .card{min-width:0}.admin-layout .bar input,.admin-layout .bar select{max-width:100%}
+.tablewrap td{vertical-align:top}
+.alarm-fields{padding:8px 12px;margin-block:8px;border:1px solid var(--line);border-radius:10px}
+.alarm-fields output{font-size:.9rem}.pager{margin:14px 0 0}
+body .activity-notice{display:grid;gap:8px}.activity-notice button{margin:2px}
+@media(max-width:850px){
+ .admin-layout:has(#studentDetail:not([hidden])){grid-template-columns:minmax(0,1fr)}
+ .student-selected{display:none}#studentDetail{margin:0}
+}
+@media(max-width:500px){
+ body:not(.guest){--rail:0px}body:not(.guest) aside{position:static;width:auto;margin:7px 10px;padding:0}
+ body:not(.guest) .monogram{display:none}
+ body:not(.guest) nav{display:flex;flex-direction:row;overflow:auto;margin:0;padding:4px;gap:4px;width:100%}
+ nav button{white-space:nowrap;padding:5px 7px;min-height:35px}nav button:before{display:none}
+ body:not(.guest) header,body:not(.guest) main{margin-left:10px;margin-right:10px}
+ header{margin-bottom:10px}.pagehead{margin-top:14px}
+}

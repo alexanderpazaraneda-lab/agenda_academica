@@ -1,7 +1,7 @@
 const app=document.querySelector('main'), nav=document.querySelector('nav'), dialog=document.querySelector('dialog'), form=document.querySelector('#editor');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(t,id,cls='')=>`<button type="button" class="${cls}" data-act="${esc(id)}">${esc(t)}</button>`;
-const pages={hoy:'Hoy',calendario:'Calendario',actividades:'Actividades',horario:'Horario',plan:'Mi plan'};
+const pages={hoy:'Hoy',calendario:'Calendario',actividades:'Actividades',horario:'Horario',plan:'Mi malla',avisos:'Avisos'};
 let page=location.pathname.slice(1)||'hoy',session,owner,data,plan,term='',filter='',month=0,editing,requestKey;
 const current=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).replace(' ','T');
 const today=()=>current().slice(0,10), weekday=()=>new Date(today()+'T12:00:00').getDay()||7;
@@ -13,7 +13,7 @@ async function api(path,body){
  const j=await r.json();if(!r.ok){if(r.status===401 && path!=='login'){session=null;dialog.close();login()}throw Object.assign(new Error(j.error||'Falló la consulta.'),{info:j})}return j;
 }
 const act=(b)=>api('change',{owner,...b});
-function login(){endReminders();entry(location.pathname==='/registro')}
+function login(){endReminders();owner=null;data=null;plan=null;editing=null;Object.assign(studentFilters,{q:'',career:'',status:'',page:1});entry(location.pathname==='/registro')}
 async function boot(signingIn=false){
  session=await api('session');
  owner=session.agendas[0]?.id;
@@ -24,10 +24,11 @@ async function refresh(signingIn=false){
  if(owner){
    data=await api('agenda?owner='+encodeURIComponent(owner));
    plan=await api('plan?owner='+encodeURIComponent(owner));
-   syncReminders(data);
+
  }
  if(signingIn && session.user.perfil==='Estudiante' && !plan?.plan?.length)page='plan';
  render();
+ refreshAlarms();
 }
 function rows(list){return list.map(a=>`<div class="row"><div><b>${esc(a.title)}</b><br><small>${esc(sub(a.subject))} · ${esc(a.due.replace('T',' '))} · ${esc(a.priority)}${a.completed?' · Cerrada':''}</small></div>${btn('Ver detalle','item:'+a.id)}</div>`).join('')||'<p class="muted">Sin actividades.</p>'}
 function classes(slots){return slots.map(s=>`<p>${names[s.day]} · <b>${esc(s.start)}–${esc(s.finish)}</b> · ${esc(s.name)} ${data.write?btn('Editar','slot:'+s.id):''}</p>`).join('')||'<p>Sin clases registradas.</p>'}
@@ -37,12 +38,12 @@ function render(){
  const admin=session.user.role==='catalogo';
  if(session.user.system_admin)page='administracion';
  else if(admin)page='catalogo';
- else if(!Object.hasOwn(pages,page))page='hoy';
+ else if(!Object.hasOwn(pages,page)||(page==='avisos'&&session.user.role!=='estudiante'))page='hoy';
  if(location.pathname!=='/'+page)history.replaceState(null,'','/'+page);
  document.querySelector('#section').textContent=page==='administracion'?'Administración':page==='catalogo'?'Catálogo':pages[page];
- nav.innerHTML=(admin?((session.user.system_admin?btn('Personas','nav:administracion'):btn('Revisiones','nav:catalogo'))):Object.entries(pages).map(([k,v])=>btn(v,'nav:'+k).replace('<button',k===page?'<button aria-current="page"':'<button')).join(''))+btn('Salir','salir');
+ nav.innerHTML=(admin?((session.user.system_admin?btn('Alumnos','nav:administracion'):btn('Revisiones','nav:catalogo'))):Object.entries(pages).filter(([k])=>k!=='avisos'||session.user.role==='estudiante').map(([k,v])=>btn(v,'nav:'+k).replace('<button',k===page?'<button aria-current="page"':'<button')).join(''))+btn('Salir','salir');
  document.querySelector('#nombre').textContent=session.user.name;document.querySelector('#perfil').textContent=session.user.perfil;
- if(session.user.system_admin && page==='administracion'){app.innerHTML='<h1>Comunidad académica</h1><p id="error" role="alert"></p>';adminPanel().catch(showError);return}
+ if(session.user.system_admin && page==='administracion'){app.innerHTML='<h1>Alumnos</h1><p id="error" role="alert"></p>';adminStudents().catch(showError);return}
  if(admin){app.innerHTML='<h1>Solicitudes de malla</h1><section id="sol" class="card"></section>';api('reviews').then(rs=>{const el=document.querySelector('#sol');if(el)el.innerHTML=rs.length?rs.map(r=>'<div class="row"><span>'+esc(institutionLabel(r.institution))+' · '+esc(r.career)+'</span>'+(r.resolution?esc(r.resolution):btn('Registrar revisión','resolve:'+r.id))+'</div>').join(''):'Sin solicitudes de revisión.'}).catch(showError);return}
  if(!owner){app.textContent='Sin agendas asignadas.';return}
  let body='';
@@ -55,18 +56,32 @@ function render(){
  if(page==='actividades'){body=`<div class="bar"><label>Buscar<input id="q" value="${esc(term)}"></label><label>Estado<select id="filter"><option value="">Todas</option><option value="pending">Pendientes</option><option value="closed">Cerradas</option><option value="trash">Papelera</option></select></label></div><div id="list"></div><div class="bar"><a href="/api/ics?owner=${encodeURIComponent(owner)}">Exportar ICS</a><a href="/api/backup?owner=${encodeURIComponent(owner)}">Respaldo JSON</a>${data.write?btn('Importar respaldo','import'):''}</div>`}
  if(page==='horario')body=classes(data.slots)+(data.write?(data.subjects.length?btn('Agregar clase','slot:0'):btn('Elegir mis ramos','nav:plan')):'');
  if(page==='calendario')body=calendar();
+ if(page==='avisos')body=`<div class="bar">${btn(ringEnabled()?'Desactivar sonido':'Activar sonido','alarmSound')}</div>
+     <p>Con el navegador cerrado, los avisos quedan pendientes y aparecen al volver. En Windows puedes dejar Academia en el área de notificaciones.</p>
+     <div id="alarmItems" aria-live="polite">Cargando avisos…</div>`;
  if(page==='plan'){
    const selected=plan.plan[0];
+   const enrolled=new Set(plan.enrolled.map(item=>item.course));
+   const semesters=[...new Set(plan.courses.map(c=>c.term))];
+   const curriculum=semesters.map(term=>{
+     const courses=plan.courses.filter(c=>c.term===term);
+     return `<details><summary>Semestre ${term} · ${courses.length} ramos</summary><ul>${courses.map(c=>
+       '<li>'+esc(c.name)+(enrolled.has(c.id)?' <small>· En mi agenda</small>':'')+'</li>').join('')}</ul></details>`;
+   }).join('');
+
    body=`<h2>${esc(selected?.name||'Elige tu carrera')}</h2>
      ${selected?`<p>${esc(selected.institution)} · ${esc(selected.version)}${plan.semester?' · Semestre '+plan.semester:''}</p><p><a href="${esc(selected.source)}" target="_blank" rel="noopener">Fuente oficial</a></p>`:''}
      ${data.write?btn(selected?'Cambiar carrera o cargar malla':'Elegir carrera','chooseplan','primary'):''}
+     ${curriculum}
      ${selected&&!plan.courses.length?'<p>Los ramos de esta malla están pendientes de carga.</p>':''}
      ${data.subjects.length?`<details><summary>Todos mis ramos (${data.subjects.length})</summary><ul>${data.subjects.map(x=>'<li>'+esc(x.name)+'</li>').join('')}</ul></details>`:''}
      <details><summary>Explorar carreras y sedes</summary><label>Buscar en el directorio de admisión<input id="catalogq"></label>${btn('Ver todas las carreras','catalog')}<section id="directory"></section><h2>Ofertas por sede · SIES 2026</h2><label>Buscar carrera o sede<input id="offerq"></label>${btn('Buscar ofertas','offers')}<div id="offers"></div></details>`;
  }
 
+ if(page==='hoy'&&session.user.role==='estudiante')body+='<section class="card"><h2>Próximo aviso</h2><div id="nextAlarm">Cargando avisos…</div></section>';
  const context=session.user.role==='consulta'?'<label>Agenda del estudiante'+options('assigned',session.agendas.map(a=>[a.id,a.name]),owner)+'</label>':'';
  app.innerHTML=`<div class="pagehead"><div>${page==='hoy'?'<p class="dateline">'+new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',weekday:'long',day:'numeric',month:'long'}).format(new Date())+'</p>':''}<h1>${pages[page]}</h1></div>${data.write&&['actividades','hoy'].includes(page)?(plan.activity_subjects.length?btn('Nueva actividad','new','primary'):btn('Elegir mis ramos','nav:plan','primary')):''}</div>${context}<section class="${page==='hoy'?'daygrid':'card'}">${body}</section><p role="alert" id="error"></p>`;
+ renderAlarmInbox();
  const assigned=app.querySelector('[name=assigned]');if(assigned)assigned.onchange=async()=>{owner=assigned.value;try{await refresh()}catch(x){showError(x)}};
  if(page==='actividades'){const q=document.querySelector('#q'),f=document.querySelector('#filter');f.value=filter;const update=()=>{term=q.value;filter=f.value;document.querySelector('#list').innerHTML=rows((filter==='trash'?data.trash:data.activities).filter(a=>a.title.toLocaleLowerCase().includes(term.toLocaleLowerCase())&&(filter==='closed'?a.completed:filter==='pending'?!a.completed:true)))};q.oninput=f.onchange=update;update()}
 }
@@ -116,7 +131,9 @@ async function choosePlan(){
  version.onchange=preview;
  await loadCareers(true);
 }
-function popup(html){form.innerHTML=html+'<p role="alert"></p>'+btn('Volver','back');if(!dialog.open)dialog.showModal()}
+let returnFocus;
+function popup(html){if(!dialog.open)returnFocus=document.activeElement;form.innerHTML=html+'<p role="alert"></p>'+btn('Volver','back');if(!dialog.open)dialog.showModal()}
+dialog.addEventListener('close',()=>{if(returnFocus?.isConnected)returnFocus.focus()});
 function field(label,key,value='',type='text'){return `<label>${label}<input name="${key}" type="${type}" value="${esc(value)}" required></label>`}
 function options(key,entries,selected){return `<select name="${key}" required>${entries.map(([v,t])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(t)}</option>`).join('')}</select>`}
 function detail(a){editing={...a};const h=data.history.filter(e=>e.recordId===a.id);popup(`<h2>${esc(a.title)}</h2><p>${esc(sub(a.subject))} · ${esc(a.due)} · ${esc(a.priority)}</p><p>${esc(a.description)}</p>${data.write?(a.deleted?btn('Restaurar','transition:restore'):(a.completed?'':btn('Editar','edit'))+btn(a.completed?'Reabrir':'Cerrar','transition:'+(a.completed?'reopen':'complete'))+btn('A la papelera','transition:trash')):''}<h3>Historial</h3>${h.map(e=>`<p>${esc(e.at)} · ${esc(e.byName)} · ${esc(e.action)}<br>${esc(e.reason)}</p>`).join('')}`)}
@@ -129,14 +146,36 @@ function editor(a={}){
  if(a.subject&&!choices.some(([value])=>value===chosen))choices.unshift([chosen,sub(a.subject)]);
  if(!choices.length){page='plan';render();return}
  if(!a.id)choices.unshift(['','Selecciona un ramo']);
- editing={...a};requestKey=crypto.randomUUID();popup(`<h2>${a.id?'Editar actividad':'Nueva actividad'}</h2>${field('Título','title',a.title)}<label>Asignatura${options('activitySubject',choices,chosen)}</label>${field('Fecha y hora de entrega (Santiago)','due',a.due,'datetime-local')}<label>Tipo${options('type',['Prueba','Control','Trabajo','Presentación','Proyecto','Otra'].map(x=>[x,x]),a.type)}</label><label>Prioridad${options('priority',['Media','Alta','Baja'].map(x=>[x,x]),a.priority)}</label><label>Aviso (opcional)<input name="reminder" type="datetime-local" value="${esc(a.reminder)}"></label><label>Descripción<textarea name="description">${esc(a.description)}</textarea></label>${a.id?field('Motivo','reason'):''}<button class="primary">Guardar</button>`);form.dataset.op='edit'}
+ editing={...a};requestKey=crypto.randomUUID();popup(`<h2>${a.id?'Editar actividad':'Nueva actividad'}</h2>${field('Título','title',a.title)}<label>Asignatura${options('activitySubject',choices,chosen)}</label>${field('Fecha y hora de entrega (Santiago)','due',a.due,'datetime-local')}<label>Tipo${options('type',['Prueba','Control','Trabajo','Presentación','Proyecto','Otra'].map(x=>[x,x]),a.type)}</label><label>Prioridad${options('priority',['Media','Alta','Baja'].map(x=>[x,x]),a.priority)}</label><div class="alarm-fields"><label class="coursecheck"><input type="checkbox" name="alarmEnabled" ${!a.id||a.alarm_enabled?'checked':''}> Activar aviso</label><label>Antelación${options('lead',[['0','A la hora de entrega'],['1','1 minuto antes'],['5','5 minutos antes'],['10','10 minutos antes'],['15','15 minutos antes'],['30','30 minutos antes'],['60','1 hora antes'],['1440','1 día antes']],String(a.lead_minutes??0))}</label><output id="alarmPreview" aria-live="polite"></output></div><label>Descripción<textarea name="description">${esc(a.description)}</textarea></label>${a.id?field('Motivo','reason'):''}<button class="primary">Guardar</button>`);form.dataset.op='edit';
+ const {due,lead,alarmEnabled}=form.elements;
+ const preview=form.querySelector('#alarmPreview');
+ let previewRequest=0;
+ const update=async()=>{
+   const sequence=++previewRequest;
+   lead.disabled=!alarmEnabled.checked;
+   preview.textContent='';
+   if(lead.disabled||!due.value)return;
+   try{
+     const result=await api('aviso-hora?'+new URLSearchParams({due:due.value,lead:lead.value}));
+     if(sequence===previewRequest&&preview.isConnected)preview.textContent='Aviso en Santiago · '+formatAlarm(result.local_time);
+   }catch(error){if(sequence===previewRequest&&preview.isConnected)preview.textContent=error.message}
+ };
+ due.oninput=lead.onchange=alarmEnabled.onchange=update;update();
+}
 function showError(x){const el=dialog.open?form.querySelector('[role=alert]'):document.querySelector('#error');if(el)el.textContent=x.message;else if(!session)login()}
 let pendingSlot, preview;
 document.addEventListener('click',async e=>{const key=e.target.closest('[data-act]')?.dataset.act;if(!key)return;const [op,id]=key.split(':');try{
  if(op==='nav'){page=id;history.pushState(null,'','/'+page);render()}
  else if(op==='back')dialog.close();
  else if(op==='salir'){await api('logout',{});session=null;history.replaceState(null,'','/login');login()}
- else if(op==='item')detail([...data.activities,...data.trash].find(a=>a.id===id));
+ else if(op==='item'){
+   e.target.closest('.activity-notice')?.remove();
+   if(!data.activities.some(a=>a.id===id))await refresh();
+   const activity=[...data.activities,...data.trash].find(a=>a.id===id);
+   if(activity)detail(activity);
+ }
+ else if(op==='alarmSound')await toggleAlarmSound();
+ else if(op==='readalarm'){await api('avisos/read',{generation:id});e.target.closest('.activity-notice')?.remove();await refreshAlarms()}
  else if(op==='new'||op==='edit')editor(op==='new'?{}:editing);
  else if(op==='prev'||op==='next'){month+=op==='next'?1:-1;render()}
  else if(op==='transition'){requestKey=crypto.randomUUID();popup('<h2>Confirmar cambio</h2>'+field('Motivo','reason')+'<button>Confirmar</button>');form.dataset.op=id}
@@ -149,6 +188,10 @@ document.addEventListener('click',async e=>{const key=e.target.closest('[data-ac
  else if(op==='import'){popup('<h2>Importar actividades</h2><label>Respaldo de tu agenda<input type="file" accept=".json" name="file" required></label><button>Vista previa</button>');form.dataset.op='preview'}
 }catch(x){showError(x)}});
 form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||submit.disabled)return;submit.disabled=true;const values=Object.fromEntries(new FormData(form)),op=form.dataset.op;try{
+ if(op==='accessChange'){
+   await api('alumno',{...studentAccess,reason:form.querySelector('#accessReason').value});
+   dialog.close();await openStudent(studentAccess.target);return;
+ }
  if(op==='perfil'){
    await api('perfil',{owner,institution:values.institution,career:values.career,plan:values.plan,load_all:true});
  }
@@ -159,6 +202,10 @@ form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||
    if(op==='edit'){
      const [kind,...id]=values.activitySubject.split(':');
      delete values.activitySubject;
+     values.alarm_enabled=!!form.elements.alarmEnabled.checked;
+     values.lead_minutes=Number(values.lead)||0;
+     delete values.alarmEnabled;
+     delete values.lead;
      values[kind]=id.join(':');
    }
    await act({...values,id:editing.id,revision:editing.revision,token:requestKey,action:op==='edit'?(editing.id?'edit-activity':'new-activity'):op});
