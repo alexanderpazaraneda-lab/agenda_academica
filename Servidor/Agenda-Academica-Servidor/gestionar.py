@@ -11,7 +11,7 @@ def create(c,uid,rut,name,role,plan,secret):
     c.execute('insert into profiles(user,rut,role,plan,verification) values(?,?,?,?,?)',(uid,canonical(rut),role,plan,'Simulada' if uid.startswith('demo-') else 'Revisión local'))
 
 def demo():
-    if os.getenv('AGENDA_ENV','development') not in ('development','test'):raise SystemExit('Demo permitida solo en desarrollo o pruebas.')
+    if os.getenv('AGENDA_ENV','development') not in ('development','test','demo'):raise SystemExit('Demo permitida solo en desarrollo o pruebas.')
     dest=DB.parent/'USUARIOS_DEMO.txt'
     plans=['ip-fb5-2027','ip-fb5-2027','ip-iei-2027','cft-b5-2023',None,None,None,'ip-fb5-2027']
     names=['Antonia Demo','Bruno Demo','Carla Demo','Diego Demo','Tutor académico Demo','Administrador Demo','Coordinación académica Demo','Docente Demo']
@@ -55,9 +55,16 @@ def demo():
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('accion',choices=['migrar','catalogo','demo','servir','respaldo','restaurar','auditar','administrador','matricular'])
+    parser.add_argument('accion',choices=['migrar','catalogo','demo','servir','respaldo','restaurar','auditar','administrador','matricular','renovar-demo'])
     parser.add_argument('archivo',nargs='?')
+    parser.add_argument('--aplicar',action='store_true')
+    parser.add_argument('--respaldo')
+    parser.add_argument('--credenciales')
     a=parser.parse_args()
+    if a.accion=='renovar-demo':
+        from renovar_demo import renew
+        renew(DB,apply=a.aplicar,backup=a.respaldo,credentials=a.credenciales,create=create)
+        return
     if a.accion=='restaurar':
         if DB.exists():raise SystemExit('Se requiere un destino nuevo.')
         src=Path(a.archivo).resolve(strict=True)
@@ -66,7 +73,7 @@ def main():
                 if c.execute("select 1 from users where id like 'demo-%'").fetchone():raise SystemExit('Respaldo demo no permitido en producción.')
         DB.parent.mkdir(parents=True,exist_ok=True)
         with closing(sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)) as c:
-            if c.execute('pragma integrity_check').fetchone()[0]!='ok' or c.execute('pragma foreign_key_check').fetchone() or c.execute('pragma user_version').fetchone()[0] not in (1,2,3,4,5):raise SystemExit('Respaldo incompatible.')
+            if c.execute('pragma integrity_check').fetchone()[0]!='ok' or c.execute('pragma foreign_key_check').fetchone() or c.execute('pragma user_version').fetchone()[0] not in (1,2,3,4,5,6):raise SystemExit('Respaldo incompatible.')
             if not {'users','subjects','activities','sessions','history','grants'} <= {r[0] for r in c.execute("select name from sqlite_master where type='table'")}: raise SystemExit('Faltan tablas.')
             temp=DB.with_suffix('.restaurando')
             if temp.exists():raise SystemExit('Existe una restauración pendiente.')
@@ -103,7 +110,3 @@ def main():
             with closing(sqlite3.connect(dest)) as target:c.backup(target)
         else:print('Integridad:',c.execute('pragma integrity_check').fetchone()[0], 'Errores de relación:',len(list(c.execute('pragma foreign_key_check'))))
 if __name__=='__main__':main()
-
-
-
-

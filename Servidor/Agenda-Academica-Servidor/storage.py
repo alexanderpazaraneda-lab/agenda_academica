@@ -10,7 +10,7 @@ def migrate():
     DB.parent.mkdir(parents=True,exist_ok=True)
     with closing(db()) as con:
         version=con.execute('pragma user_version').fetchone()[0]
-        if version>5: raise ValueError('Versión de esquema posterior')
+        if version>6: raise ValueError('Versión de esquema posterior')
         if version==0: con.executescript((BASE/'schema.sql').read_text(encoding='utf-8-sig'))
         if version<2:
             con.executescript('BEGIN IMMEDIATE;'+(BASE/'migracion2.sql').read_text(encoding='utf-8-sig')+
@@ -25,6 +25,14 @@ def migrate():
         if version<5:
             migration=(BASE/'migracion5.sql').read_text(encoding='utf8')
             con.executescript('BEGIN IMMEDIATE;'+migration+'PRAGMA user_version=5;COMMIT;')
+
+        if version<6:
+            from avisos import migrate_existing
+            migration=(BASE/'migracion6.sql').read_text(encoding='utf8')
+            con.executescript('BEGIN IMMEDIATE;'+migration)
+            with con:
+                migrate_existing(con)
+                con.execute('PRAGMA user_version=6')
 
 def load_catalog():
     with (BASE/'catalogo/oferta2026.csv').open(encoding='utf8') as f:
@@ -65,6 +73,3 @@ def canonical(value):
 def dv(body):
     return '0123456789K0'[(11-sum(int(x)*(2+i%6) for i,x in enumerate(reversed(body)))%11)%11]
 def fold(s): return ' '.join(''.join(c for c in unicodedata.normalize('NFD',str(s).casefold()) if not unicodedata.combining(c)).split())
-
-
-

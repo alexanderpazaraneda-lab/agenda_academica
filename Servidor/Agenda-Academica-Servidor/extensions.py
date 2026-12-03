@@ -3,6 +3,7 @@ from datetime import datetime,timezone
 from zoneinfo import ZoneInfo
 from flask import Response
 import domain as d
+import avisos
 
 def extra(c,op,post,owner,u,b):
     if op=='slot' and post:
@@ -18,6 +19,8 @@ def extra(c,op,post,owner,u,b):
     if op in ('backup','ics') and not post:
         items=[dict(x) for x in c.execute('select a.* from activities a left join trash t on t.id=a.id where a.owner=? and t.id is null order by a.due',(owner,))]
         if op=='backup':
+            if owner!=u['id']:
+                for item in items:item['reminder']=''
             payload={'format':'agenda-actividades-v2','owner':owner,'activities':items}
             return Response(json.dumps(payload,ensure_ascii=False),mimetype='application/json',headers={'Content-Disposition':'attachment; filename=actividades.json'})
         lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda Academica Chile//ES']
@@ -43,6 +46,9 @@ def extra(c,op,post,owner,u,b):
             for row in new:
                 values=d.activity_values(c,owner,row)
                 c.execute('insert into activities(id,owner,subject,title,type,priority,due,description,reminder,completed) values(?,?,?,?,?,?,?,?,?,?)',(row['id'],owner,*values,row['completed']))
+                if row.get('reminder') and not row['completed']:
+                    lead=(avisos.instant(row['due'])-avisos.instant(row['reminder']))//60
+                    if lead>=0:avisos.sync(c,row['id'],owner,True,lead)
                 c.execute("insert into events(activity,actor,action,reason) values(?,?,'import','Restauración confirmada')",(row['id'],u['id']))
         return {'count':len(new)}
     raise d.DomainError('Operación no disponible.',404)

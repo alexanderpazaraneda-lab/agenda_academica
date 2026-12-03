@@ -104,10 +104,10 @@ class Agenda(unittest.TestCase):
         self.assertEqual(post(guest,'register',b).status_code,200)
         self.assertEqual(post(guest,'register',b).status_code,403)
         self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,401)
-        row=next(x for x in get(manager,'admin').json['accounts'] if x['rut']==rut)
+        row=next(x for x in get(manager,'alumnos?q='+rut).json['items'])
         self.assertTrue(row['pending'])
         def change(action,**kwargs):
-            self.assertEqual(post(manager,'admin',dict(target=row['id'],action=action,**kwargs)).status_code,200)
+            self.assertEqual(post(manager,'admin',dict(target=row['id'],action=action,reason='Ensayo de acceso',**kwargs)).status_code,200)
         change('activate')
         self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,200)
         change('revoke')
@@ -133,9 +133,9 @@ class Agenda(unittest.TestCase):
             self.assertEqual(result.status_code,200)
             self.assertTrue(result.json['pending'])
             self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,401)
-            account=next(row for row in get(manager,'admin').json['accounts'] if row['rut']==rut)
+            account=next(row for row in get(manager,'alumnos?q='+rut).json['items'])
             self.assertTrue(account['pending'])
-            self.assertEqual(post(manager,'admin',dict(action='activate',target=account['id'])).status_code,200)
+            self.assertEqual(post(manager,'admin',dict(action='activate',target=account['id'],reason='Ensayo de activación')).status_code,200)
             self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,200)
             post(guest,'logout',{})
     def test_login_profile(self):
@@ -242,6 +242,85 @@ class Agenda(unittest.TestCase):
         activity=next(row for row in get(student,'agenda').json['activities'] if row['id']==response.json['id'])
         self.assertEqual(activity['due'],future)
         self.assertEqual(datetime.fromisoformat(activity['alert_at']),now+timedelta(minutes=2))
+    def test_student_access_card_and_revocation(self):
+        admin,student=self.auth(5),self.auth(0)
+        self.assertEqual(get(student,'alumnos').status_code,403)
+        results=get(admin,'alumnos?q=Antonia&status=active').json['items']
+        self.assertEqual(len(results),1)
+        self.assertNotIn('rut',results[0])
+        self.assertEqual(get(admin,'alumno?id=demo-8').status_code,404)
+        self.assertEqual(get(admin,'alumno?id=demo-1').json['student']['career'],'Analista Programador')
+        before=get(student,'agenda').json['activities']
+        body=dict(target='demo-1',action='block',reason='Ensayo de bloqueo')
+        self.assertTrue(post(admin,'alumno',body).json['changed'])
+        self.assertFalse(post(admin,'alumno',body).json['changed'])
+        self.assertEqual(get(student,'avisos').status_code,401)
+        a=self.accounts[0];cred=dict(rut=a['Acceso'],password=a['Contraseña'])
+        self.assertEqual(post(client(),'login',cred).status_code,401)
+        self.assertTrue(post(admin,'alumno',dict(body,action='activate')).json['changed'])
+        self.assertEqual(get(student,'agenda').status_code,401)
+        self.assertEqual(post(student,'login',cred).status_code,200)
+        self.assertEqual(get(student,'agenda').json['activities'],before)
+        self.assertEqual(len(get(admin,'alumno?id=demo-1').json['history']),2)
+
+    def test_persisted_alarm_claim_read_and_cancel(self):
+        import avisos
+        from datetime import datetime,timedelta,timezone
+        from unittest.mock import patch
+        a,b,other=self.auth(0),self.auth(0),self.auth(1)
+        due=(datetime.now(avisos.ZONE)+timedelta(hours=1)).replace(second=0,microsecond=0)
+        fmt='%Y-%m-%dT%H:%M'
+        settings=dict(action='new-activity',subject=get(a,'agenda').json['subjects'][0]['id'],
+                      title='BD II · Prueba 1 de C++',type='Prueba',priority='Alta',due=due.strftime(fmt),
+                      alarm_enabled=True,lead_minutes=5,token='avisos-ensayo-1')
+        self.assertEqual(post(a,'change',dict(settings,title='...  !!!')).status_code,400)
+        rid=post(a,'change',settings).json['id']
+        def alert(client):
+            return next((x for x in get(client,'avisos').json['items'] if x['activity']==rid),None)
+        first=alert(a)
+        self.assertEqual(first['state'],'scheduled')
+        self.assertEqual(get(other,'avisos?owner=demo-1').status_code,403)
+        self.assertFalse(post(other,'avisos/read',dict(generation=first['generation'])).json['read'])
+        self.assertFalse(post(a,'avisos/claim',dict(generation=first['generation'])).json['claimed'])
+        editing=dict(settings,id=rid,action='edit-activity',token='avisos-ensayo-2',reason='Cambia la fecha',
+                     due=(due+timedelta(minutes=15)).strftime(fmt),revision=1)
+        self.assertEqual(post(a,'change',editing).status_code,200)
+        current=alert(b)
+        self.assertNotEqual(first['generation'],current['generation'])
+        item=dict(generation=current['generation'])
+        with patch.object(avisos,'now',return_value=current['scheduled_at']):
+            self.assertEqual(alert(b)['state'],'due')
+            self.assertTrue(post(a,'avisos/claim',item).json['claimed'])
+            self.assertFalse(post(b,'avisos/claim',item).json['claimed'])
+            self.assertTrue(post(b,'avisos/read',item).json['read'])
+            self.assertEqual(alert(a)['state'],'read')
+        self.assertEqual(post(a,'change',dict(action='complete',id=rid,revision=2,
+                                      reason='Entregada',token='avisos-ensayo-3')).status_code,200)
+        self.assertIsNone(alert(a))
+
+    def test_demo_rollback_and_production_guard(self):
+        import renovar_demo
+        import sqlite3
+        from gestionar import create
+        from unittest.mock import patch
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as temp:
+            base=Path(temp)
+            clone=base/'demo.sqlite3'
+            with closing(db()) as source,closing(sqlite3.connect(clone)) as copy:
+                source.backup(copy)
+            with patch.dict(os.environ,{'AGENDA_ENV':'production','AGENDA_DB':str(clone)}):
+                with self.assertRaises(SystemExit):renovar_demo.renew(clone,apply=True,backup=base/'copia',credentials=base/'txt',create=create)
+                self.assertFalse((base/'copia').exists())
+            def fail(*args):raise RuntimeError('Fallo simulado')
+            with patch.dict(os.environ,{'AGENDA_ENV':'demo','AGENDA_DB':str(clone)}):
+                with self.assertRaises(RuntimeError):
+                    renovar_demo.renew(clone,apply=True,backup=base/'copia',credentials=base/'txt',create=fail)
+            self.assertFalse((base/'txt').exists())
+            with closing(sqlite3.connect(clone)) as c:
+                self.assertEqual(c.execute("select count(*) from users where id in ('demo-1','demo-2','demo-3','demo-4')").fetchone()[0],4)
+                self.assertFalse(c.execute('pragma foreign_key_check').fetchone())
+
     def test_import(self):
         c=self.auth(0);blob=get(c,'backup').json
         self.assertEqual(post(c,'import',{'backup':blob,'preview':True}).json['count'],0)

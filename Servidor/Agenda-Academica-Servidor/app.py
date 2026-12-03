@@ -6,7 +6,8 @@ from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
 from flask import Flask,request,g,jsonify,send_from_directory,make_response
 import domain as d
-from administracion import admin, register
+import avisos
+from administracion import admin, register, students, student_detail, change_student_access
 from extensions import extra
 from storage import BASE,db,canonical,fold
 app=Flask(__name__,static_folder=None)
@@ -15,9 +16,9 @@ URL=os.environ.get('PUBLIC_URL','http://127.0.0.1:8765').rstrip('/')
 if PROD and (not URL.startswith('https://') or not urlsplit(URL).hostname): raise ValueError('Configura PUBLIC_URL con HTTPS')
 app.config.update(MAX_CONTENT_LENGTH=1024*1024,TRUSTED_HOSTS=[urlsplit(URL).hostname])
 dummy=d.password_hash(secrets.token_urlsafe(24))
-API_READ=set('session carreras ofertas reviews planes malla plan shares agenda export.csv backup ics admin'.split())
-API_WRITE=set('login register logout review resolve perfil enroll subject change slot import admin'.split())
-UI_PATHS={'','hoy','actividades','calendario','horario','plan','administracion','registro','catalogo','login'}
+API_READ=set('session carreras ofertas reviews planes malla plan shares agenda export.csv backup ics admin alumnos alumno avisos aviso-hora'.split())
+API_WRITE=set('login register logout review resolve perfil enroll subject change slot import admin alumno avisos/claim avisos/read'.split())
+UI_PATHS={'','hoy','actividades','calendario','horario','plan','administracion','avisos','registro','catalogo','login'}
 ASSETS={'app.js','panel.js','alertas.js','style.css','favicon.svg'}
 
 @app.before_request
@@ -27,7 +28,7 @@ def check_request():
         if op not in API_READ|API_WRITE:return jsonify(error='Ruta inexistente.'),404
         if request.method not in ('OPTIONS',) and op not in (API_WRITE if request.method=='POST' else API_READ):
             return jsonify(error='Método no permitido.'),405
-    if request.method=='POST' and (not request.is_json or request.headers.get('X-Agenda-Request')!='agenda' or request.headers.get('Origin',URL)!=URL):
+    if request.method=='POST' and (not request.is_json or request.headers.get('X-Agenda-Request')!='agenda' or request.headers.get('Origin')!=URL):
         raise d.DomainError('Solicitud de origen no permitido.',403)
 @app.after_request
 def protect(r):
@@ -39,7 +40,7 @@ def invalid(e): return jsonify(error=str(e)),e.status
 def integrity(e): return jsonify(error='Registro duplicado o relación incompatible.'),409
 @app.get('/health')
 def health():
-    with closing(db()) as c: ok=c.execute('pragma user_version').fetchone()[0]==5
+    with closing(db()) as c: ok=c.execute('pragma user_version').fetchone()[0]==6
     return {'estado':'disponible' if ok else 'migración pendiente'},200 if ok else 503
 @app.get('/')
 @app.get('/<path:page>')
@@ -137,7 +138,7 @@ def login(c,b):
     u=c.execute('select u.* from users u join profiles p on p.user=u.id where p.blocked=0 and (p.rut=? or (p.rut is null and u.email=?))',(rut,str(b.get('rut',b.get('email',''))).lower())).fetchone()
     password=b.get('password')
     valid=d.check_password(password if isinstance(password,str) and len(password)<=128 else '',u['password_hash'] if u else dummy)
-    if not u or not valid:
+    if not u or not valid or (PROD and u['id'].startswith('demo-')):
         if u:c.execute('update profiles set failed=failed+1 where user=?',(u['id'],))
         c.execute('insert into attempts values(?,1,?) on conflict(bucket) do update set n=n+1',(key,now+600))
         return {'error':'Identificador o contraseña incorrectos.'},401
@@ -155,14 +156,29 @@ def api(op):
         c.execute('BEGIN IMMEDIATE' if post else 'BEGIN')
         c.create_function('fold',1,fold)
         if op=='login' and post:return login(c,b)
-        if op=='register' and post:return register(c,b)
+        if op=='register' and post:return register(c,b,production=PROD)
         u=d.session_user(c,request.cookies.get('agenda_session'))
         p=c.execute('select * from profiles where user=?',(u['id'],)).fetchone() if u else None
-        if not p or p['blocked']:raise d.DomainError('Inicia sesión para continuar.',401)
+        if not p or p['blocked'] or (PROD and u['id'].startswith('demo-')):raise d.DomainError('Inicia sesión para continuar.',401)
         u=dict(u);u['read_only']=int(p['role']!='estudiante')
         owner=b.get('owner',u['id']) if post else request.args.get('owner',u['id'])
         if op=='logout' and post:
             d.revoke_session(c,request.cookies.get('agenda_session'));r=make_response({'ok':True});r.delete_cookie('agenda_session');return r
+        if op=='aviso-hora':
+            due=avisos.instant(request.args.get('due'))
+            lead=request.args.get('lead',0,type=int)
+            if lead not in avisos.LEADS:raise d.DomainError('Elige una antelación válida.')
+            return {'local_time':avisos.local_time(due-lead*60)}
+        if op in ('avisos','avisos/claim','avisos/read'):
+            if p['role']!='estudiante' or owner!=u['id']:
+                raise d.DomainError('Acceso a avisos denegado.',403)
+            if not post:return {'items':avisos.inbox(c,owner)}
+            return avisos.acknowledge(c,owner,op.split('/')[1],b)
+        if op in ('alumnos','alumno'):
+            if not p['system_admin']:raise d.DomainError('Permiso de administración requerido.',403)
+            if op=='alumnos':return students(c,request.args)
+            if post:return change_student_access(c,u['id'],b)
+            return student_detail(c,request.args.get('id',''))
         if op=='admin':
             if not p['system_admin']:raise d.DomainError('Permiso de administración requerido.',403)
             return admin(c,u['id'],request.method,b)
@@ -222,9 +238,17 @@ def api(op):
             a=d.snapshot(c,u,owner)
             deleted={x[0] for x in c.execute('select t.id from trash t join activities a on a.id=t.id where a.owner=?',(owner,))}
             for activity in a['activities']:
-                timestamp=santiago_instant(datetime.fromisoformat(activity['reminder'] or activity['due']))
-                activity.update(revision=revision(c,activity['id']),deleted=activity['id'] in deleted,
-                                alert_at=timestamp.isoformat() if timestamp else None)
+                activity.update(revision=revision(c,activity['id']),deleted=activity['id'] in deleted)
+            if owner==u['id'] and p['role']=='estudiante':
+                alarms={r['activity']:r for r in c.execute('select * from alarms where recipient=?',(owner,))}
+                for activity in a['activities']:
+                    alarm=alarms.get(activity['id'])
+                    activity['alarm_enabled']=bool(alarm and alarm['status'] not in ('cancelled','disabled'))
+                    activity['lead_minutes']=alarm['lead_minutes'] if alarm else 0
+                    activity['alert_at']=datetime.fromtimestamp(alarm['scheduled_at'],timezone.utc).isoformat() if activity['alarm_enabled'] else None
+            if owner!=u['id']:
+                for activity in a['activities']:
+                    activity['reminder']=''
             a['trash']=[x for x in a['activities'] if x['deleted']]
             a['activities']=[x for x in a['activities'] if not x['deleted']]
             a['slots']=rows(c,'select s.*,b.name from slots s join subjects b on b.id=s.subject where s.owner=? order by day,start',(owner,))
@@ -252,7 +276,16 @@ def api(op):
                 c.execute('insert into events(activity,actor,action,reason) values(?,?,?,?)',(rid,u['id'],action,reason))
             else:
                 if action in ('new-activity','edit-activity'):
-                    validate_activity_time(b,None if action=='new-activity' else current)
+                    previous=None if action=='new-activity' else current
+                    enabled,lead=avisos.activity_options(c,rid,b)
+                    if 'alarm_enabled' in b:
+                        # Retain the previous value on an unrelated edit of a past activity.
+                        reminder=avisos.local_time(avisos.instant(b.get('due'))-lead*60) if enabled else ''
+                        if enabled and avisos.instant(b['due'])-lead*60<=avisos.now() and (
+                                previous is None or b['due']!=previous['due'] or reminder!=previous['reminder']):
+                            raise d.DomainError('La antelación deja el aviso en el pasado. Acércalo a la entrega.')
+                        b=dict(b,reminder=reminder if reminder<=b['due'] else '')
+                    validate_activity_time(b,previous)
                     if b.get('course'):
                         course_id=b['course']
                         if not isinstance(course_id,str):
@@ -267,6 +300,15 @@ def api(op):
                     title=d.required(b,'title','el título',140)
                     if not any(x.isalnum() for x in title) or any(ord(x)<32 for x in title):raise d.DomainError('Escribe un título legible.')
                 rid=d.change(c,u,owner,action,b)
+            if action in ('new-activity','edit-activity'):
+                avisos.sync(c,rid,owner,enabled,lead,disable=not enabled)
+            elif action in ('complete','trash'):
+                avisos.sync(c,rid,owner,False)
+            elif action in ('restore','reopen'):
+                existing=c.execute("select lead_minutes from alarms where activity=? and status<>'disabled'",(rid,)).fetchone()
+                activity=c.execute('select completed,due from activities where id=?',(rid,)).fetchone()
+                if existing and not activity['completed'] and avisos.instant(activity['due'])-existing[0]*60>avisos.now():
+                    avisos.sync(c,rid,owner,True,existing[0])
             c.execute('insert into writes values(?,?,?,?)',(owner,token,digest,rid))
             return {'id':rid}
         return extra(c,op,post,owner,u,b)

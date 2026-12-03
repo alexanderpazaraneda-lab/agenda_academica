@@ -1,0 +1,143 @@
+"""Renew only the known synthetic student accounts in an explicit demo database."""
+import csv
+import os
+import secrets
+import sqlite3
+from contextlib import closing
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import avisos
+import domain as d
+from storage import dv
+
+OLD=('demo-1','demo-2','demo-3','demo-4')
+PERSONAS=(
+    ('Camila Soto Demo','uchile-derecho',1),
+    ('Camila Soto Demo','uchile-psicologia',2),
+    ('Matías Rojas Demo','uchile-enfermeria',3),
+    ('Valentina Díaz Demo','uchile-derecho',5),
+    ('Isidora Fuentes Demo','uchile-psicologia',4),
+    ('Nicolás Vega Demo','uchile-enfermeria',6),
+)
+TARGETS=OLD+tuple('demo-alumno-'+str(i) for i in range(1,7))
+PARAMS=','.join('?' for _ in TARGETS)
+
+
+def recognized(c):
+    matches=c.execute(f"""select u.id,u.email,p.rut,p.role,p.jefe,p.system_admin from users u
+        left join profiles p on p.user=u.id where u.id in ({PARAMS}) order by u.id""",TARGETS).fetchall()
+    for row in matches:
+        i=int(row['id'].rsplit('-',1)[1])
+        body=str((99000000 if row['id'] in OLD else 99001100)+i)
+        if (row['email'],row['rut'],row['role'],row['jefe'],row['system_admin']) != (
+            row['id']+'@example.invalid',body+'-'+dv(body),'estudiante',0,0):
+            raise ValueError('La lista de alumnos sintéticos no coincide. Revisa una copia aislada.')
+    return [row['id'] for row in matches]
+
+
+def dependent_counts(c, targets):
+    if not targets:return {}
+    marks=','.join('?' for _ in targets)
+    summary={}
+    for table,key in (('profiles','user'),('subjects','owner'),('activities','owner'),('slots','owner'),
+                      ('history','owner'),('alarms','recipient'),('sessions','user_id'),('writes','owner'),
+                      ('student_access_events','student'),('reviews','actor')):
+        summary[table]=c.execute(f'select count(*) from {table} where {key} in ({marks})',targets).fetchone()[0]
+    for table,query in (
+        ('enrollment',f'subject in (select id from subjects where owner in ({marks}))'),
+        ('events',f'activity in (select id from activities where owner in ({marks}))'),
+        ('trash',f'id in (select id from activities where owner in ({marks}))'),
+        ('grants',f'owner in ({marks}) or viewer in ({marks})')):
+        summary[table]=c.execute(f'select count(*) from {table} where {query}',targets*(2 if table=='grants' else 1)).fetchone()[0]
+    return summary
+
+
+def replace_students(c,targets,create):
+    if targets:
+        marks=','.join('?' for _ in targets)
+        for table,actor,owner in (('history','actor','owner'),('reviews','reviewer','actor'),
+                                  ('student_access_events','actor','student')):
+            if c.execute(f'select 1 from {table} where {actor} in ({marks}) and {owner} not in ({marks})',
+                         targets*2).fetchone():raise ValueError('Hay historial ajeno vinculado a un alumno sintético.')
+        if c.execute(f"""select 1 from events e join activities a on a.id=e.activity
+                where e.actor in ({marks}) and a.owner not in ({marks})""",targets*2).fetchone():
+            raise ValueError('Hay actividades ajenas vinculadas a un alumno sintético.')
+        for table,clause in (
+            ('alarms',f'recipient in ({marks})'),('student_access_events',f'student in ({marks})'),
+            ('history',f'owner in ({marks})'),('events',f'activity in (select id from activities where owner in ({marks}))'),
+            ('trash',f'id in (select id from activities where owner in ({marks}))'),('writes',f'owner in ({marks})'),
+            ('slots',f'owner in ({marks})'),('activities',f'owner in ({marks})'),
+            ('enrollment',f'subject in (select id from subjects where owner in ({marks}))'),
+            ('subjects',f'owner in ({marks})'),('reviews',f'actor in ({marks})'),('profiles',f'user in ({marks})'),
+            ('users',f'id in ({marks})')):
+            c.execute(f'delete from {table} where {clause}',targets)
+    credentials=[]
+    local=datetime.now(ZoneInfo('America/Santiago')).replace(second=0,microsecond=0)+timedelta(minutes=2)
+    for i,(name,plan,semester) in enumerate(PERSONAS,1):
+        uid=f'demo-alumno-{i}'
+        body=str(99001100+i)
+        rut=body+'-'+dv(body)
+        password=secrets.token_urlsafe(18)
+        courses=c.execute('select * from courses where plan=? and term=? order by rowid',(plan,semester)).fetchall()
+        if not courses:raise ValueError('Faltan ramos de una malla demo requerida.')
+        create(c,uid,rut,name,'estudiante',plan,password)
+        c.execute('update profiles set semester=?,blocked=? where user=?',(semester,int(i==3),uid))
+        for n,course in enumerate(courses):
+            sid=f'{uid}-ramo-{n}'
+            c.execute('insert into subjects values(?,?,?,?,?)',(sid,uid,course['name'],course['id'],''))
+            c.execute('insert into enrollment values(?,?)',(sid,course['id']))
+        if i!=4:
+            user=c.execute('select * from users where id=?',(uid,)).fetchone()
+            due=local if i==1 else local+timedelta(days=i)
+            kind='Prueba' if i==1 else 'Trabajo'
+            rid=d.change(c,user,uid,'new-activity',dict(subject=uid+'-ramo-0',title='Evaluación demo '+str(i),
+                type=kind,priority='Media',due=due.strftime('%Y-%m-%dT%H:%M')))
+            avisos.sync(c,rid,uid,True)
+        curriculum=c.execute('select name,version,institution from plans where id=?',(plan,)).fetchone()
+        credentials.append((rut,password,name,'Estudiante',f'{curriculum[2]} · {curriculum[0]} · {curriculum[1]} · semestre {semester}',
+                            {1:'Aviso próximo',3:'Bloqueado',4:'Sin actividades'}.get(i,'Activo')))
+    if c.execute("select 1 from profiles where user='demo-5' and role='consulta'").fetchone():
+        c.execute("insert or ignore into grants values('demo-alumno-1','demo-5')")
+    return credentials
+
+
+def renew(database, *, apply, backup, credentials, create):
+    env=os.environ.get('AGENDA_ENV')
+    path=Path(database)
+    if env not in ('demo','development','test') or not os.getenv('AGENDA_DB'):
+        raise SystemExit('Indica AGENDA_ENV de demo/desarrollo y una ruta AGENDA_DB explícita.')
+    if not path.is_file():raise SystemExit('La base debe existir antes de renovar.')
+    with closing(d.connect(path)) as c:
+        if c.execute('pragma user_version').fetchone()[0]!=6:raise SystemExit('Aplica primero las migraciones.')
+        targets=recognized(c)
+        print('Entorno:',env,'Base:',path,'Alumnos afectados:',targets,'Dependencias:',dependent_counts(c,targets))
+        if not apply:return
+        if not backup or not credentials:raise SystemExit('Indica --respaldo y --credenciales.')
+        backup,credentials=Path(backup).resolve(),Path(credentials).resolve()
+        part=credentials.with_suffix(credentials.suffix+'.pendiente')
+        if len({path.resolve(),backup,credentials})!=3 or backup.exists() or credentials.exists() or part.exists():
+            raise SystemExit('El respaldo y el TXT deben ser archivos nuevos y distintos.')
+        with closing(sqlite3.connect(backup)) as target:
+            c.backup(target)
+            if target.execute('pragma integrity_check').fetchone()[0]!='ok' or target.execute('pragma foreign_key_check').fetchone():
+                raise RuntimeError('El respaldo no pasó la comprobación.')
+        try:
+            with c:
+                c.execute('begin immediate')
+                if recognized(c)!=targets:raise RuntimeError('La lista cambió después de la vista previa.')
+                values=replace_students(c,targets,create)
+                if c.execute('pragma foreign_key_check').fetchone():raise RuntimeError('Hay relaciones inválidas.')
+                with part.open('x',encoding='utf8',newline='') as file:
+                    file.write('ACADEMIA · ALUMNOS DEMO · uso privado\n')
+                    writer=csv.writer(file,delimiter='\t')
+                    writer.writerow(['Acceso','Contraseña','Nombre','Rol','Plan','Comprobación'])
+                    writer.writerows(values)
+        except BaseException:
+            part.unlink(missing_ok=True)
+            raise
+        part.rename(credentials)
+        print('Totales por carrera:',[(r[0],r[1]) for r in c.execute("""select m.name,count(*) from profiles p
+            join plans m on m.id=p.plan where p.user like 'demo-alumno-%' group by m.name order by m.name""")])
+        print('Dependencias resultantes:',dependent_counts(c,recognized(c)))
