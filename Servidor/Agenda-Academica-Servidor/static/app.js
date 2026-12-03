@@ -4,7 +4,10 @@ const btn=(t,id,cls='')=>`<button type="button" class="${cls}" data-act="${esc(i
 const navButton=(label,id,active=false)=>btn(label,id).replace('<button',
  `<button aria-label="${esc(label)}"${active?' aria-current="page"':''}`);
 const pages={hoy:'Hoy',calendario:'Calendario',actividades:'Actividades',horario:'Horario',plan:'Mi malla',avisos:'Avisos'};
-let page=location.pathname.slice(1)||'hoy',session,owner,data,plan,term='',filter='',month=0,calendarDay='',editing,requestKey;
+const siteRoot=document.querySelector('meta[name=entre-root]').content;
+const siteLink=path=>siteRoot+path;
+const routePage=()=>location.pathname.slice(siteRoot.length)||'hoy';
+let page=routePage(),session,owner,data,plan,term='',filter='',month=0,calendarDay='',editing,requestKey;
 const current=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).replace(' ','T');
 const today=()=>current().slice(0,10), weekday=()=>new Date(today()+'T12:00:00').getDay()||7;
 const names=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
@@ -14,14 +17,14 @@ async function api(path,body){
  const identity=session;
  let response;
  try{
-   response=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Agenda-Request':'agenda'},body:JSON.stringify(body)});
+   response=await fetch(siteLink('api/'+path),body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Agenda-Request':'agenda'},body:JSON.stringify(body)});
  }catch{
    throw new Error('No se pudo conectar con el servidor. Inténtalo de nuevo.');
  }
  const result=await response.json().catch(()=>({}));
  if(!response.ok){
    if(response.status===401&&path!=='login'&&identity&&session===identity){
-     session=null;dialog.close();history.replaceState(null,'','/login');
+     session=null;dialog.close();history.replaceState(null,'',siteLink('login'));
      login('Tu sesión terminó. Ingresa nuevamente.');
    }
    throw Object.assign(new Error(result.error||'El servidor no pudo completar la solicitud.'),{info:result,status:response.status});
@@ -32,7 +35,7 @@ const act=(b)=>api('change',{owner,...b});
 function login(message='',focus=false){
  endReminders();owner=null;data=null;plan=null;editing=null;
  Object.assign(studentFilters,{q:'',career:'',status:'',page:1});
- entry(location.pathname==='/registro',message,focus);
+ entry(location.pathname===siteLink('registro'),message,focus);
 }
 async function boot(signingIn=false){
  session=await api('session');
@@ -89,7 +92,7 @@ function render(){
  if(session.user.system_admin)page='administracion';
  else if(admin)page='catalogo';
  else if(!Object.hasOwn(pages,page)||(page==='avisos'&&session.user.role!=='estudiante'))page='hoy';
- if(location.pathname!=='/'+page)history.replaceState(null,'','/'+page);
+ if(location.pathname!==siteLink(page))history.replaceState(null,'',siteLink(page));
  document.querySelector('#section').textContent=page==='administracion'?'Administración':page==='catalogo'?'Catálogo':pages[page];
  nav.innerHTML=(admin?(session.user.system_admin?navButton('Alumnos','nav:administracion',true):navButton('Revisiones','nav:catalogo',true)):
    Object.entries(pages).filter(([k])=>k!=='avisos'||session.user.role==='estudiante').map(([k,v])=>navButton(v,'nav:'+k,k===page)).join(''))+navButton('Salir','salir');
@@ -104,7 +107,7 @@ function render(){
    body='<section class="card"><h2>Clases de hoy</h2>'+classes(data.slots.filter(s=>s.day===weekday()))+'</section><section class="card"><h2>'+(session.user.perfil==='Docente'?'Próximas actividades':'Próximas entregas')+'</h2>'+rows(pending.filter(a=>a.due>=current()).slice(0,6))+'</section>';
    if(late.length)body+='<section class="card"><h2>Pendientes de días anteriores</h2>'+rows(late)+'</section>';
  }
- if(page==='actividades'){body=`<div class="bar"><label>Buscar<input id="q" value="${esc(term)}"></label><label>Estado<select id="filter"><option value="">Todas</option><option value="pending">Pendientes</option><option value="closed">Cerradas</option><option value="trash">Papelera</option></select></label></div><div id="list"></div><div class="bar"><a href="/api/ics?owner=${encodeURIComponent(owner)}">Exportar ICS</a><a href="/api/backup?owner=${encodeURIComponent(owner)}">Respaldo JSON</a>${data.write?btn('Importar respaldo','import'):''}</div>`}
+ if(page==='actividades'){body=`<div class="bar"><label>Buscar<input id="q" value="${esc(term)}"></label><label>Estado<select id="filter"><option value="">Todas</option><option value="pending">Pendientes</option><option value="closed">Cerradas</option><option value="trash">Papelera</option></select></label></div><div id="list"></div><div class="bar"><a href="${siteLink('api/ics')}?owner=${encodeURIComponent(owner)}">Exportar ICS</a><a href="${siteLink('api/backup')}?owner=${encodeURIComponent(owner)}">Respaldo JSON</a>${data.write?btn('Importar respaldo','import'):''}</div>`}
  if(page==='horario')body=classes(data.slots)+(data.write?(data.subjects.length?btn('Agregar clase','slot:0'):btn('Elegir mis ramos','nav:plan')):'');
  if(page==='calendario')body=calendar();
  if(page==='avisos')body=`<div class="bar">${btn(ringEnabled()?'Desactivar sonido':'Activar sonido','alarmSound')}</div>
@@ -227,9 +230,9 @@ function editor(a={}){
 function showError(x){const el=dialog.open?form.querySelector('[role=alert]'):document.querySelector('#error');if(el)el.textContent=x.message;else if(!session)login()}
 let pendingSlot, preview;
 document.addEventListener('click',async e=>{const key=e.target.closest('[data-act]')?.dataset.act;if(!key)return;const [op,id]=key.split(':');try{
- if(op==='nav'){page=id;history.pushState(null,'','/'+page);render()}
+ if(op==='nav'){page=id;history.pushState(null,'',siteLink(page));render()}
  else if(op==='back')dialog.close();
- else if(op==='salir'){await api('logout',{});session=null;history.replaceState(null,'','/login');login()}
+ else if(op==='salir'){await api('logout',{});session=null;history.replaceState(null,'',siteLink('login'));login()}
  else if(op==='item'){
    e.target.closest('.activity-notice')?.remove();
    if(!data.activities.some(a=>a.id===id))await refresh();
@@ -260,7 +263,7 @@ form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||
    await api('perfil',{owner,institution:values.institution,career:values.career,plan:values.plan,load_all:true});
  }
  else if(op==='slot')await api('slot',{owner,id:pendingSlot.id,revision:pendingSlot.revision,...values});
- else if(op==='preview'){preview=JSON.parse(await values.file.text());const r=await api('import',{owner,preview:true,backup:preview});popup('<h2>Confirmar importación</h2><p>'+r.count+' actividades nuevas. <a href="/api/backup?owner='+encodeURIComponent(owner)+'">Descargar respaldo actual</a></p><button>Importar</button>');form.dataset.op='import';return}
+ else if(op==='preview'){preview=JSON.parse(await values.file.text());const r=await api('import',{owner,preview:true,backup:preview});popup('<h2>Confirmar importación</h2><p>'+r.count+' actividades nuevas. <a href="'+siteLink('api/backup')+'?owner='+encodeURIComponent(owner)+'">Descargar respaldo actual</a></p><button>Importar</button>');form.dataset.op='import';return}
  else if(op==='import')await api('import',{owner,backup:preview});
  else {
    if(op==='edit'){
@@ -277,7 +280,7 @@ form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||
 }catch(x){showError(x);if(x.info?.current){const panel=form.querySelector('[role=alert]');const current=x.info.current;panel.append(document.createElement('br'));panel.append(document.createTextNode('Versión vigente: '+[current.title,current.due,current.priority,current.description].join(' · ')));const b=document.createElement('button');b.type='button';b.textContent='Conservar mi borrador y revisar antes de guardar';b.onclick=()=>{editing.revision=x.info.revision;requestKey=crypto.randomUUID();b.remove()};panel.append(b)}}finally{submit.disabled=false}};
 document.querySelector('#tema').onclick=()=>{document.documentElement.classList.toggle('dark');localStorage.setItem('tema',document.documentElement.className)};
 document.documentElement.className=localStorage.getItem('tema')??'';
-window.onpopstate=()=>{page=location.pathname.slice(1)||'hoy';if(session)render();else login('',true)};
+window.onpopstate=()=>{page=routePage();if(session)render();else login('',true)};
 boot().catch(error=>{
  if(!session){
    login(error.status===401?'':error.message);

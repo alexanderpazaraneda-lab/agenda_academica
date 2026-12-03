@@ -1,20 +1,42 @@
 """API de EntreRamos. Un origen, sesiones revocables y datos persistentes."""
-import hashlib,json,os,secrets,sqlite3,time
+import hashlib,json,os,re,secrets,sqlite3,time
 from contextlib import closing
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
-from flask import Flask,request,g,jsonify,send_from_directory,make_response
+from flask import Flask,request,g,jsonify,render_template,send_from_directory,make_response
+from werkzeug.exceptions import NotFound
 import domain as d
 import avisos
 from administracion import admin, register, students, student_detail, change_student_access
 from extensions import extra
 from storage import BASE,SCHEMA_VERSION,db,canonical,fold
-app=Flask(__name__,static_folder=None)
+app=Flask(__name__,static_folder=None,template_folder=str(BASE/'static'))
 PROD=os.environ.get('AGENDA_ENV')=='production'
-URL=os.environ.get('PUBLIC_URL','http://127.0.0.1:8765').rstrip('/')
-if PROD and (not URL.startswith('https://') or not urlsplit(URL).hostname): raise ValueError('Configura PUBLIC_URL con HTTPS')
-app.config.update(MAX_CONTENT_LENGTH=1024*1024,TRUSTED_HOSTS=[urlsplit(URL).hostname])
+PUBLIC=urlsplit(os.environ.get('PUBLIC_URL','http://127.0.0.1:8765').rstrip('/'))
+URL=f'{PUBLIC.scheme}://{PUBLIC.netloc}'
+BASE_PATH=PUBLIC.path
+if (PUBLIC.scheme not in ('http','https') or not PUBLIC.hostname or PUBLIC.username is not None
+    or PUBLIC.query or PUBLIC.fragment or not re.fullmatch(r'(?:/[A-Za-z0-9][A-Za-z0-9_-]*)*',BASE_PATH)
+    or (PROD and PUBLIC.scheme!='https')):
+    raise ValueError('Configura PUBLIC_URL con la dirección del sitio. En producción usa HTTPS.')
+COOKIE_PATH=BASE_PATH or '/'
+COOKIE_NAME='entreramos_session' if BASE_PATH else 'agenda_session'
+app.config.update(MAX_CONTENT_LENGTH=1024*1024,TRUSTED_HOSTS=[PUBLIC.hostname])
+
+if BASE_PATH:
+    dispatch=app.wsgi_app
+
+    def mounted_app(environ,start_response):
+        path=environ.get('PATH_INFO','')
+        script=environ.get('SCRIPT_NAME','').rstrip('/')
+        if path==BASE_PATH or path.startswith(BASE_PATH+'/'):
+            environ=dict(environ,SCRIPT_NAME=BASE_PATH,PATH_INFO=path[len(BASE_PATH):] or '/')
+        elif script!=BASE_PATH:
+            return NotFound()(environ,start_response)
+        return dispatch(environ,start_response)
+
+    app.wsgi_app=mounted_app
 dummy=d.password_hash(secrets.token_urlsafe(24))
 API_READ=set('session carreras ofertas reviews planes malla plan shares agenda export.csv backup ics admin alumnos alumno avisos aviso-hora'.split())
 API_WRITE=set('login register logout review resolve perfil enroll subject change slot import admin alumno avisos/claim avisos/read'.split())
@@ -47,8 +69,8 @@ def health():
 @app.get('/')
 @app.get('/<path:page>')
 def frontend(page=''):
-    if page in UI_PATHS:page='index.html'
-    elif page not in ASSETS:return 'Página inexistente.',404
+    if page in UI_PATHS:return render_template('index.html',site_root=BASE_PATH+'/')
+    if page not in ASSETS:return 'Página inexistente.',404
     return send_from_directory(BASE/'static',page)
 def revision(c,id):
     return c.execute('select (select count(*) from history where activity_id=?)+(select count(*) from events where activity=?)',(id,id)).fetchone()[0]
@@ -156,9 +178,9 @@ def login(c,b):
         return {'error':f'Acceso bloqueado hasta el {until} (Santiago). Puedes solicitar el desbloqueo a Administración.'},423
     c.execute('update profiles set failed=0,locked_until=0 where user=?',(u['id'],))
     c.execute('delete from attempts where bucket=?',(key,))
-    d.revoke_session(c,request.cookies.get('agenda_session'))
+    d.revoke_session(c,request.cookies.get(COOKIE_NAME))
     r=make_response(jsonify(d.public_user(u)))
-    r.set_cookie('agenda_session',d.session_token(c,u['id']),httponly=True,secure=PROD,samesite='Strict',max_age=43200)
+    r.set_cookie(COOKIE_NAME,d.session_token(c,u['id']),httponly=True,secure=PROD,samesite='Strict',max_age=43200,path=COOKIE_PATH)
     return r
 @app.route('/api/<path:op>',methods=['GET','POST'])
 def api(op):
@@ -170,14 +192,14 @@ def api(op):
         c.create_function('fold',1,fold)
         if op=='login' and post:return login(c,b)
         if op=='register' and post:return register(c,b,production=PROD)
-        u=d.session_user(c,request.cookies.get('agenda_session'))
+        u=d.session_user(c,request.cookies.get(COOKIE_NAME))
         p=c.execute('select * from profiles where user=?',(u['id'],)).fetchone() if u else None
         if not p or p['blocked'] or (not p['system_admin'] and p['locked_until']>int(time.time())) or (PROD and u['id'].startswith('demo-')):
             raise d.DomainError('Inicia sesión para continuar.',401)
         u=dict(u);u['read_only']=int(p['role']!='estudiante')
         owner=b.get('owner',u['id']) if post else request.args.get('owner',u['id'])
         if op=='logout' and post:
-            d.revoke_session(c,request.cookies.get('agenda_session'));r=make_response({'ok':True});r.delete_cookie('agenda_session');return r
+            d.revoke_session(c,request.cookies.get(COOKIE_NAME));r=make_response({'ok':True});r.delete_cookie(COOKIE_NAME,path=COOKIE_PATH);return r
         if op=='aviso-hora':
             due=avisos.instant(request.args.get('due'))
             lead=request.args.get('lead',0,type=int)

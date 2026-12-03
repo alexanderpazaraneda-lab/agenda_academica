@@ -36,7 +36,7 @@ function entry(registering=false,message='',focus=false){
      <label class="password-toggle"><input type="checkbox" id="showpw"> Mostrar contraseña</label>
      <p data-access-message tabindex="-1" role="status"></p>
      <button class="primary" type="submit">${registering?'Crear cuenta':'Ingresar'}</button>
-     <a class="alt" id="switch" href="${registering?'/login':'/registro'}">${registering?'Volver al inicio de sesión':'Crear cuenta de estudiante'}</a>
+     <a class="alt" id="switch" href="${siteLink(registering?'login':'registro')}">${registering?'Volver al inicio de sesión':'Crear cuenta de estudiante'}</a>
    </form>
  </section>`;
  const form=app.querySelector('#login');
@@ -87,7 +87,7 @@ function entry(registering=false,message='',focus=false){
        if(!form.isConnected)return;
        accessRut=credentials.rut;
        if(result.pending){
-         history.replaceState(null,'','/login');
+         history.replaceState(null,'',siteLink('login'));
          entry(false,'Cuenta solicitada. Administración debe activar tu acceso.',true);
          return;
        }
@@ -95,7 +95,7 @@ function entry(registering=false,message='',focus=false){
          await api('login',{rut:credentials.rut,password:credentials.password});
        }catch{
          if(form.isConnected){
-           history.replaceState(null,'','/login');
+           history.replaceState(null,'',siteLink('login'));
            entry(false,'Cuenta creada. Ingresa con tu RUT y contraseña.',true);
          }
          return;

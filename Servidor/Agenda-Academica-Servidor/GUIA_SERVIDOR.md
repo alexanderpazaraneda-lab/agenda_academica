@@ -26,6 +26,16 @@ agenda.example.org {
 ~~~
 El proxy conserva Host. La aplicación valida el host y los POST con cabecera de aplicación y Origin contra PUBLIC_URL. Usa HTTPS hasta el proxy y mantiene el servicio interno en loopback. No requiere confiar en X-Forwarded-For. El límite de intentos agrupa por la IP que ve el servidor; tras un proxy puede agrupar alumnos. Verifica esa política antes de exponer el servicio. El flujo SMTP de recuperación no está implementado.
 
+## Alwaysdata en una subruta
+
+Extrae el ZIP del servidor en una carpeta propia como `~/entreramos/app`. Crea un entorno con `PYTHON_VERSION=3.12 python -m venv ~/entreramos/.venv` e instala `requirements.txt` con el Python de ese entorno. Guarda la base SQLite en `~/entreramos/data`, fuera de la carpeta que se reemplaza al actualizar.
+
+En Alwaysdata agrega un sitio **Python WSGI** con Python 3.12. Si compartes dominio con otro sitio, asigna una dirección específica como `cuenta.alwaysdata.net/entreramos`. Usa `entreramos/app/wsgi.py` como aplicación, `entreramos/app` como directorio de trabajo y `entreramos/.venv` como virtualenv. Activa la redirección a HTTPS en ese sitio.
+
+Define `AGENDA_ENV=production`, `AGENDA_DB=/home/cuenta/entreramos/data/entreramos.sqlite3` y `PUBLIC_URL=https://cuenta.alwaysdata.net/entreramos` para el sitio. Usa el mismo entorno al ejecutar `gestionar.py migrar`, `gestionar.py catalogo` y `gestionar.py administrador` por SSH. Comprueba `/entreramos/health` y el inicio de sesión desde ambas aplicaciones.
+
+En el ZIP de Windows, coloca `servidor-inicial.txt` junto a `Academia.exe` con el valor de `PUBLIC_URL`. El ejecutable guarda los ajustes de esta entrega por separado de la instalación local.
+
 ## Respaldo y actualización
 1. Conserva versión de código y respaldo con `python gestionar.py respaldo archivo-nuevo.sqlite3`. En Docker indica una ruta bajo /datos y extrae el archivo con docker compose cp.
 2. Ensaya la actualización en un directorio o volumen separado. Detén el servicio durante la migración, inicia la nueva versión y ejecuta migrar una vez y luego catalogo. Comprueba /health, acceso y una actividad antes de habilitar tráfico.

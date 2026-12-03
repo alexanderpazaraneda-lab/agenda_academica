@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
@@ -20,14 +21,18 @@ public partial class Agenda : Form {
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     CookieContainer cookies=new CookieContainer();
     string server,owner,profile;
-    readonly string config=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Academia","servidor.txt");
+    readonly string config;
     D session,agenda;
     readonly Color ink=Color.FromArgb(23,49,76), blue=Color.FromArgb(35,88,177);
     static readonly string[] roles={"Estudiante","Docente","Tutor académico","Coordinación académica","Administrador"};
     [STAThread] public static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new Agenda());}
     public Agenda(){
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-        server=File.Exists(config)?File.ReadAllText(config).Trim():"http://127.0.0.1:8765";
+        string initialServer=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"servidor-inicial.txt");
+        bool packaged=File.Exists(initialServer);
+        config=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Academia",packaged?"servidor-publicado.txt":"servidor.txt");
+        string selected=File.Exists(config)?config:initialServer;
+        server=File.Exists(selected)?File.ReadAllText(selected).Trim().TrimEnd('/'):"http://127.0.0.1:8765";
         Text=AppName; Size=new Size(940,730); MinimumSize=new Size(660,490);StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);ForeColor=ink;BackColor=Color.FromArgb(246,249,252);
         body.Dock=DockStyle.Fill;body.AutoScroll=true;body.Padding=new Padding(26,15,10,20);
@@ -54,7 +59,7 @@ public partial class Agenda : Form {
         try{
             if(payload!=null){
                 req.Method="POST";req.ContentType="application/json; charset=utf-8";
-                req.Headers["X-Agenda-Request"]="agenda";req.Headers["Origin"]=origin;
+                req.Headers["X-Agenda-Request"]="agenda";req.Headers["Origin"]=req.RequestUri.GetLeftPart(UriPartial.Authority);
                 byte[] bytes=Encoding.UTF8.GetBytes(serializer.Serialize(payload));
                 req.ContentLength=bytes.Length;
                 using(var stream=req.GetRequestStream())stream.Write(bytes,0,bytes.Length);
@@ -196,9 +201,10 @@ public partial class Agenda : Form {
                 Uri address;
                 if(!Uri.TryCreate(url.Text.Trim(),UriKind.Absolute,out address)||
                    !(address.Scheme=="https"||(address.Scheme=="http"&&address.IsLoopback))||
-                   address.AbsolutePath!="/"||address.UserInfo!=""||address.Query!=""||address.Fragment!="")
-                    throw new Exception("Ingresa el origen HTTPS del servidor. Para una prueba local puedes usar http://127.0.0.1:8765.");
-                var origin=address.GetLeftPart(UriPartial.Authority);
+                   !Regex.IsMatch(address.AbsolutePath,@"\A(?:/[A-Za-z0-9][A-Za-z0-9_-]*)*/?\z")||
+                   address.UserInfo!=""||address.Query!=""||address.Fragment!="")
+                    throw new Exception("Ingresa la dirección HTTPS del servidor, incluida la carpeta del sitio si tiene una.");
+                var origin=address.GetLeftPart(UriPartial.Authority)+address.AbsolutePath.TrimEnd('/');
                 var req=(HttpWebRequest)WebRequest.Create(origin+"/health");
                 req.Timeout=8000;req.AllowAutoRedirect=false;
                 await Task.Run(()=>{
