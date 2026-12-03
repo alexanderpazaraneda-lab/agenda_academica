@@ -4,6 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Windows.Forms;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
@@ -78,13 +79,15 @@ public partial class Agenda {
         breadcrumb.Text="Agenda académica   /   "+pageName;
         if(!guest){var u=(D)session["user"];account.Text=S(u,"name")+"   ·   "+profile;}
         int width=guest?Math.Min(850,w-38):w-225;
-        int height=guest?Math.Min(pageName=="Registro de estudiante"?685:510,h-74):h-80;
+        int height=guest?Math.Min(652,h-74):h-80;
         card.SetBounds(guest?(w-width)/2:205,guest?Math.Max(55,(h-height)/2):61,width,height);
         menu.SetBounds(14,15,172,h-30);
-        int brand=guest&&w>=790?width*38/100:0;
+        int brand=guest&&w>=790?width*35/100:0;
         identity.SetBounds(14,14,Math.Max(1,brand-14),height-28);
         body.SetBounds(brand+2,2,width-brand-5,height-5);
-        body.Padding=new Padding(guest?28:30,guest?26:22,16,24);
+        int inset=guest?Math.Max(22,(body.Width-520)/2):30;
+        body.Padding=new Padding(inset,22,guest?inset:16,24);
+        if(guest)ResizeAccessForm();
         Round(card,20);Round(identity,17);Round(menu,18);ApplyColors();
     }
     static GraphicsPath Outline(int width,int height,int radius){
@@ -95,7 +98,7 @@ public partial class Agenda {
     static void Round(Control c,int r){if(c.Width<4||c.Height<4)return;using(var p=Outline(c.Width,c.Height,r)){var old=c.Region;c.Region=new Region(p);if(old!=null)old.Dispose();}}
     void ApplyColors(){
         BackColor=Canvas;top.BackColor=Color.Transparent;ForeColor=TextColor;
-        body.BackColor=Color.Transparent;
+        body.BackColor=session==null?Paper:Color.Transparent;
         menu.BackColor=dark?Color.FromArgb(18,36,70):Color.FromArgb(240,248,255);
         card.Tint=dark?Color.FromArgb(232,12,28,55):Color.FromArgb(230,244,250,255);
         card.Sheen=dark?Color.FromArgb(197,32,64,113):Color.FromArgb(225,255,255,255);
@@ -117,7 +120,10 @@ public partial class Agenda {
             b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(38,101,179):dark?Color.FromArgb(43,72,117):Color.FromArgb(217,235,255);
         }
         else if(c is TextBoxBase||c is ListBox||c is ComboBox)c.BackColor=FieldColor;
-        else if(c is Label||c is CheckBox)c.BackColor=Color.Transparent;
+        else if(c is Label||c is CheckBox){
+            c.BackColor=Color.Transparent;
+            if(c==accessStatus && Equals(c.Tag,"error"))c.ForeColor=dark?Color.LightPink:Color.FromArgb(145,32,51);
+        }
         if(c is DataGridView){
             var grid=(DataGridView)c;
             grid.BackgroundColor=Paper;grid.GridColor=Line;grid.DefaultCellStyle.BackColor=Paper;
@@ -212,18 +218,91 @@ public partial class Agenda {
         group.Controls.Add(label);group.Controls.Add(input);
         return group;
     }
-    void ArrangeRegistration(){
-        var inputs=body.Controls.OfType<TextBox>().ToArray();
-        var grid=new TableLayoutPanel{ColumnCount=2,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Margin=Padding.Empty};
-        int row=0,col=0;
-        foreach(var input in inputs){
-            var label=body.Controls[body.Controls.IndexOf(input)-1];bool wide=input==inputs[4];
-            var group=new FlowLayoutPanel{FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Margin=new Padding(0,0,7,0)};
-            input.Width=wide?354:169;group.Controls.Add(label);group.Controls.Add(input);grid.Controls.Add(group,col,row);
-            if(wide){grid.SetColumnSpan(group,2);row++;}else if(++col==2){col=0;row++;}
+    void AccessPage(string title,string description,Func<Control> build){
+        card.SuspendLayout();
+        body.SuspendLayout();
+        Control focus=null;
+        try{
+            Page(title);
+            LabelText(description);
+            focus=build();
+            ResizeAccessForm();
+        }finally{
+            card.ResumeLayout(false);
+            body.ResumeLayout(true);
         }
-        body.Controls.Add(grid);
+        body.AutoScrollPosition=Point.Empty;
+        if(focus!=null&&Visible)focus.Focus();
+        body.Invalidate(true);
     }
+
+    int AccessWidth(){return Math.Max(150,body.ClientSize.Width-body.Padding.Horizontal-SystemInformation.VerticalScrollBarWidth-8);}
+
+    void ResizeAccessForm(){
+        int width=AccessWidth();
+        foreach(Control child in body.Controls){
+            if(child is TableLayoutPanel){child.MinimumSize=new Size(width,0);child.Width=width;}else if(child is Button)child.Width=width;
+            if(child is Label)child.MaximumSize=new Size(width,0);
+        }
+    }
+
+    TableLayoutPanel AccessGrid(bool registration){
+        var grid=new TableLayoutPanel{Width=AccessWidth(),ColumnCount=registration?2:1,AutoSize=true,
+            AutoSizeMode=AutoSizeMode.GrowAndShrink,GrowStyle=TableLayoutPanelGrowStyle.AddRows,Margin=new Padding(0)};
+        for(int i=0;i<grid.ColumnCount;i++)grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f/grid.ColumnCount));
+        body.Controls.Add(grid);
+        return grid;
+    }
+
+    TextBox AccessField(TableLayoutPanel grid,int column,int row,string name,bool secret=false,string value="",int span=1){
+        var cell=new TableLayoutPanel{ColumnCount=1,RowCount=2,AutoSize=true,
+            AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Fill,Margin=new Padding(3,1,9,6),
+            TabIndex=row*grid.ColumnCount+column};
+        cell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f));
+        var label=new Label{Text=name,AutoSize=true,Margin=new Padding(0,2,0,3)};
+        var field=new TextBox{Text=value,UseSystemPasswordChar=secret,AccessibleName=name,
+            BorderStyle=BorderStyle.FixedSingle,Dock=DockStyle.Fill,Margin=Padding.Empty,TabIndex=0};
+        cell.Controls.Add(label,0,0);
+        cell.Controls.Add(field,0,1);
+        grid.Controls.Add(cell,column,row);
+        if(span>1)grid.SetColumnSpan(cell,span);
+        PaintControl(cell);
+        return field;
+    }
+
+    void AccessFeedback(){
+        accessStatus=new Label{AutoSize=true,Visible=false,AccessibleName="Estado del formulario",
+            Margin=new Padding(3,6,3,4)};
+        body.Controls.Add(accessStatus);
+    }
+
+    void SetAccessStatus(string message,bool error){
+        if(accessStatus==null||accessStatus.IsDisposed)return;
+        accessStatus.Tag=error?"error":"status";
+        accessStatus.Text=message;
+        accessStatus.Visible=message.Length>0;
+        PaintControl(accessStatus);
+        if(accessStatus.Visible)body.ScrollControlIntoView(accessStatus);
+    }
+
+    bool AccessRequired(params TextBox[] fields){
+        var blank=fields.FirstOrDefault(input=>string.IsNullOrWhiteSpace(input.Text));
+        if(blank==null)return true;
+        SetAccessStatus("Completa el campo "+blank.AccessibleName+".",true);
+        blank.Focus();
+        return false;
+    }
+
+    void SubmitAccess(Action submit){
+        var action=AcceptButton as Control;
+        SetAccessStatus("",false);
+        if(action!=null)action.Enabled=false;
+        try{submit();}
+        catch(WebException){SetAccessStatus("No se pudo conectar con el servidor. Revisa la dirección e inténtalo de nuevo.",true);}
+        catch(Exception error){SetAccessStatus(error.Message,true);}
+        finally{if(action!=null&&!action.IsDisposed)action.Enabled=true;}
+    }
+
     void ShowPasswords(params TextBox[] fields){
         var show=new CheckBox{AutoSize=true,Text="Mostrar contraseña",Margin=new Padding(3,6,3,7)};
         show.CheckedChanged+=(s,e)=>{foreach(var field in fields)field.UseSystemPasswordChar=!show.Checked;};

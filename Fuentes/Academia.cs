@@ -45,34 +45,117 @@ public partial class Agenda : Form {
             using(var response=ex.Response)using(var reader=new StreamReader(response.GetResponseStream())){string raw=reader.ReadToEnd();D err=null;try{err=json.DeserializeObject(raw) as D;}catch(ArgumentException){}throw new Exception(err==null?"El servidor no reconoció la solicitud.":S(err,"error"));}}
     }
     void Run(Action a){try{UseWaitCursor=true;a();}catch(Exception e){MessageBox.Show(this,e.Message,"Academia",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{UseWaitCursor=false;}}
-    void Page(string title){Clear(body);AcceptButton=null;pageName=title;LayoutSurface();LabelText(title,22);}
+    void Page(string title){
+        AcceptButton=null;accessStatus=null;
+        body.AutoScrollPosition=Point.Empty;
+        Clear(body);pageName=title;LayoutSurface();LabelText(title,22);
+    }
     void LabelText(string text,int size=10){body.Controls.Add(new Label{Text=text,AutoSize=true,MaximumSize=new Size(585,0),Font=new Font(size>=17?"Segoe UI Semibold":"Segoe UI",size,size>12?FontStyle.Bold:FontStyle.Regular),Margin=new Padding(3,8,3,4)});}
     TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{BorderStyle=BorderStyle.FixedSingle,Width=360,Text=value,UseSystemPasswordChar=secret,AccessibleName=label,Margin=new Padding(3,3,3,8)};body.Controls.Add(t);return t;}
     ComboBox Choice(string label,IEnumerable<string> values){LabelText(label);var c=new ComboBox{Width=360,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};StyleChoice(c,label);body.Controls.Add(c);Fill(c,values);return c;}
     static void Fill(ComboBox c,IEnumerable<string> values){c.Items.Clear();c.Items.AddRange(values.Cast<object>().ToArray());if(c.Items.Count>0)c.SelectedIndex=0;}
     Button Button(string text,Action a,bool side=false){var b=new Button{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);StyleButton(b,side);return b;}
+    string accessRut="";
+    Label accessStatus;
+
     void Login(){
         StopAlerts();
         session=null;profile=null;owner=null;agenda=null;Clear(menu);
-        Page("Iniciar sesión");
-        LabelText("Ingresa con tu RUT y contraseña.");
-        var rut=Field("RUT");
-        var pass=Field("Contraseña",true);
-        ShowPasswords(pass);
-        AcceptButton=Button("Ingresar",()=>SignIn(rut.Text,pass.Text));
-        Quiet(Button("Crear cuenta de estudiante",Register));
+        AccessPage("Iniciar sesión","Ingresa con tu RUT y contraseña.",()=>{
+            var fields=AccessGrid(false);
+            var rut=AccessField(fields,0,0,"RUT",false,accessRut);
+            var password=AccessField(fields,0,1,"Contraseña",true);
+            ShowPasswords(password);
+            AccessFeedback();
+            AcceptButton=Button("Ingresar",()=>SubmitAccess(()=>{
+                if(!AccessRequired(rut,password))return;
+                SignIn(rut.Text.Trim(),password.Text);
+                accessRut="";
+            }));
+            Quiet(Button("Crear cuenta de estudiante",()=>{accessRut=rut.Text;Register();}));
+            return rut;
+        });
     }
-    void Settings(){Page("Conexión al servidor");var url=Field("Dirección del servidor",false,server);
-        Button("Probar y guardar",()=>{Uri u;if(!Uri.TryCreate(url.Text.Trim(),UriKind.Absolute,out u)||!(u.Scheme=="https"||(u.Scheme=="http"&&u.IsLoopback))||u.AbsolutePath!="/"||u.UserInfo!=""||u.Query!=""||u.Fragment!="")throw new Exception("Usa el origen HTTPS del servidor, o HTTP en localhost.");
-            var origin=u.GetLeftPart(UriPartial.Authority);var req=(HttpWebRequest)WebRequest.Create(origin+"/health");req.Timeout=8000;req.AllowAutoRedirect=false;
-            using(var res=req.GetResponse())using(var r=new StreamReader(res.GetResponseStream())){var health=json.DeserializeObject(r.ReadToEnd()) as D;if(S(health,"estado")!="disponible")throw new Exception("La API de Academia no está disponible.");}
-            Directory.CreateDirectory(Path.GetDirectoryName(config));File.WriteAllText(config,origin);server=origin;cookies=new CookieContainer();Login();});Quiet(Button("Volver al inicio de sesión",Login));}
-    void Register(){Page("Registro de estudiante");var name=Field("Nombres");var last=Field("Apellidos");var rut=Field("RUT");var mail=Field("Correo");var inv=Field("Invitación (opcional)");var pass=Field("Contraseña (mínimo 12 caracteres)",true);var confirm=Field("Confirmar contraseña",true);
-        ArrangeRegistration();ShowPasswords(pass,confirm);Button("Crear cuenta",()=>{var r=(D)Api("register",Map("first",name.Text,"last",last.Text,"rut",rut.Text,"email",mail.Text,"invite",inv.Text,"password",pass.Text,"confirm",confirm.Text));if(Flag(r,"pending")){Login();LabelText("Registro pendiente de activación.");}else SignIn(rut.Text,pass.Text);});Quiet(Button("Volver al inicio de sesión",Login));}
+
+    void Settings(){
+        AccessPage("Conexión al servidor","Indica la dirección donde está instalada Academia.",()=>{
+            var fields=AccessGrid(false);
+            var url=AccessField(fields,0,0,"Dirección del servidor",false,server);
+            AccessFeedback();
+            AcceptButton=Button("Probar y guardar",()=>SubmitAccess(()=>{
+                Uri address;
+                if(!Uri.TryCreate(url.Text.Trim(),UriKind.Absolute,out address)||
+                   !(address.Scheme=="https"||(address.Scheme=="http"&&address.IsLoopback))||
+                   address.AbsolutePath!="/"||address.UserInfo!=""||address.Query!=""||address.Fragment!="")
+                    throw new Exception("Ingresa el origen HTTPS del servidor. Para una prueba local puedes usar http://127.0.0.1:8765.");
+                var origin=address.GetLeftPart(UriPartial.Authority);
+                var req=(HttpWebRequest)WebRequest.Create(origin+"/health");
+                req.Timeout=8000;req.AllowAutoRedirect=false;
+                using(var res=req.GetResponse())
+                using(var reader=new StreamReader(res.GetResponseStream())){
+                    var health=json.DeserializeObject(reader.ReadToEnd()) as D;
+                    if(S(health,"estado")!="disponible")throw new Exception("El servidor de Academia aún no está disponible.");
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(config));
+                File.WriteAllText(config,origin);
+                server=origin;cookies=new CookieContainer();
+                Login();
+                SetAccessStatus("Conexión guardada.",false);
+            }));
+            Quiet(Button("Volver al inicio de sesión",Login));
+            return url;
+        });
+    }
+
+    void Register(){
+        AccessPage("Registro de estudiante","Completa tus datos para crear tu cuenta.",()=>{
+            var fields=AccessGrid(true);
+            var first=AccessField(fields,0,0,"Nombres");
+            var last=AccessField(fields,1,0,"Apellidos");
+            var rut=AccessField(fields,0,1,"RUT",false,accessRut);
+            var email=AccessField(fields,1,1,"Correo");
+            var invite=AccessField(fields,0,2,"Código de invitación, si te lo entregaron",false,"",2);
+            var password=AccessField(fields,0,3,"Contraseña",true);
+            var confirmation=AccessField(fields,1,3,"Confirmar contraseña",true);
+            LabelText("Usa al menos 12 caracteres.");
+            ShowPasswords(password,confirmation);
+            AccessFeedback();
+            AcceptButton=Button("Crear cuenta",()=>SubmitAccess(()=>{
+                if(!AccessRequired(first,last,rut,email,password,confirmation))return;
+                if(password.Text.Length<12||password.Text.Length>128){
+                    SetAccessStatus("La contraseña debe tener entre 12 y 128 caracteres.",true);
+                    password.Focus();return;
+                }
+                if(password.Text!=confirmation.Text){
+                    SetAccessStatus("Las contraseñas deben coincidir.",true);
+                    confirmation.Focus();return;
+                }
+                var result=(D)Api("register",Map("first",first.Text.Trim(),"last",last.Text.Trim(),
+                    "rut",rut.Text.Trim(),"email",email.Text.Trim(),"invite",invite.Text.Trim(),
+                    "password",password.Text,"confirm",confirmation.Text));
+                accessRut=rut.Text.Trim();
+                if(Flag(result,"pending")){
+                    Login();
+                    SetAccessStatus("Cuenta solicitada. Administración debe activar tu acceso.",false);
+                    return;
+                }
+                try{
+                    SignIn(accessRut,password.Text);
+                    accessRut="";
+                }catch{
+                    Login();
+                    SetAccessStatus("Cuenta creada. Ingresa con tu RUT y contraseña.",false);
+                }
+            }));
+            Quiet(Button("Volver al inicio de sesión",()=>{accessRut=rut.Text;Login();}));
+            return first;
+        });
+    }
     void SignIn(string rut,string password){
         Api("login",Map("rut",rut,"password",password));
-        session=(D)Api("session");
-        var u=(D)session["user"];
+        var account=(D)Api("session");
+        var u=(D)account["user"];
+        session=account;
         profile=S(u,"perfil");
         bool administrator=Flag(u,"system_admin");
         bool academicCoordinator=S(u,"role")=="catalogo";

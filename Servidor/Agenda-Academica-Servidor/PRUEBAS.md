@@ -31,3 +31,9 @@ Se extrajo el ZIP en una carpeta vacía. Se creó un entorno virtual con Python 
 Se compiló Academia.exe con el compilador de .NET Framework y se probó el ejecutable de la distribución. Windows confirmó el evento de notificación con la ventana oculta usando el reloj controlado del ensayo. Se comprobó el control de activación de sonido. La audibilidad depende del equipo y el canal de Windows.
 
 La restauración se verificó en una copia local. Quedan por verificar el proxy HTTPS, Docker y la operación en el servidor del compañero.
+
+## Transiciones de acceso
+
+En Windows se probó varias veces el cambio entre inicio, registro y vuelta al inicio con ventanas de 1.100 × 780 y 640 × 500. El RUT se conserva entre formularios, las contraseñas se limpian y Enter ejecuta la acción de la pantalla actual. Se comprobaron el mensaje de campo requerido, la confirmación de contraseña y el alta de un alumno en una base aislada.
+
+En Chrome se probaron 360, 760 y 1.366 píxeles de ancho, teclado, historial atrás y adelante, un error HTTP sin JSON y el registro de un alumno nuevo. Los formularios permanecieron utilizables después del error.

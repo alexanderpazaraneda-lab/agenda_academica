@@ -9,11 +9,29 @@ const names=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domi
 const institutionLabel=value=>value||'';
 const sub=id=>data.subjects.find(s=>s.id===id)?.name||'Pendiente de vinculación';
 async function api(path,body){
- const r=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Agenda-Request':'agenda'},body:JSON.stringify(body)});
- const j=await r.json();if(!r.ok){if(r.status===401 && path!=='login'){session=null;dialog.close();login()}throw Object.assign(new Error(j.error||'Falló la consulta.'),{info:j})}return j;
+ const identity=session;
+ let response;
+ try{
+   response=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Agenda-Request':'agenda'},body:JSON.stringify(body)});
+ }catch{
+   throw new Error('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+ }
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok){
+   if(response.status===401&&path!=='login'&&identity&&session===identity){
+     session=null;dialog.close();history.replaceState(null,'','/login');
+     login('Tu sesión terminó. Ingresa nuevamente.');
+   }
+   throw Object.assign(new Error(result.error||'El servidor no pudo completar la solicitud.'),{info:result,status:response.status});
+ }
+ return result;
 }
 const act=(b)=>api('change',{owner,...b});
-function login(){endReminders();owner=null;data=null;plan=null;editing=null;Object.assign(studentFilters,{q:'',career:'',status:'',page:1});entry(location.pathname==='/registro')}
+function login(message='',focus=false){
+ endReminders();owner=null;data=null;plan=null;editing=null;
+ Object.assign(studentFilters,{q:'',career:'',status:'',page:1});
+ entry(location.pathname==='/registro',message,focus);
+}
 async function boot(signingIn=false){
  session=await api('session');
  owner=session.agendas[0]?.id;
@@ -214,8 +232,15 @@ form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||
 }catch(x){showError(x);if(x.info?.current){const panel=form.querySelector('[role=alert]');const current=x.info.current;panel.append(document.createElement('br'));panel.append(document.createTextNode('Versión vigente: '+[current.title,current.due,current.priority,current.description].join(' · ')));const b=document.createElement('button');b.type='button';b.textContent='Conservar mi borrador y revisar antes de guardar';b.onclick=()=>{editing.revision=x.info.revision;requestKey=crypto.randomUUID();b.remove()};panel.append(b)}}finally{submit.disabled=false}};
 document.querySelector('#tema').onclick=()=>{document.documentElement.classList.toggle('dark');localStorage.setItem('tema',document.documentElement.className)};
 document.documentElement.className=localStorage.getItem('tema')??'';
-window.onpopstate=()=>{page=location.pathname.slice(1)||'hoy';if(session)render();else login()};
-boot().catch(x=>{if(x.info)login();else{app.textContent='No se pudo cargar la agenda. ';const b=document.createElement('button');b.textContent='Reintentar';b.onclick=()=>location.reload();app.append(b)}});
+window.onpopstate=()=>{page=location.pathname.slice(1)||'hoy';if(session)render();else login('',true)};
+boot().catch(error=>{
+ if(!session){
+   login(error.status===401?'':error.message);
+   return;
+ }
+ app.innerHTML='<p role="alert">'+esc(error.message)+'</p><button id="reloadAgenda">Reintentar</button>';
+ app.querySelector('#reloadAgenda').onclick=()=>location.reload();
+});
 
 
 

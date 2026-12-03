@@ -2,41 +2,120 @@ const roleNames={estudiante:'Estudiante',consulta:'Tutor académico',catalogo:'C
 
 let panelState;
 
-function entry(registering=false,msg=''){
- document.querySelector('#perfil').textContent='';
+let accessRut='';
 
+function accessField(label,name,attributes='',wide=false){
+  return `<label${wide?' class="full-field"':''}>${label}<input name="${name}" ${attributes}></label>`;
+}
+
+function entry(registering=false,message='',focus=false){
  document.body.classList.add('guest');
-
- document.querySelector('#nombre').textContent=''; nav.innerHTML='';
-
+ document.querySelector('#perfil').textContent='';
+ document.querySelector('#nombre').textContent='';
  document.querySelector('#section').textContent='Acceso';
-
- const fields=registering?field('Nombres','first')+field('Apellidos','last')+field('RUT','rut')+field('Correo','email','','email')+'<label>Código de invitación<input name="invite"></label>'+field('Contraseña','password','','password')+field('Confirmar contraseña','confirm','','password'):field('RUT','rut')+field('Contraseña','password','','password');
-
- app.innerHTML='<section class="access"><div class="identity"><div class="brandmark" aria-hidden="true"><i></i><i></i><i></i></div><strong>Agenda Académica</strong></div><form id="login" class="'+(registering?'registration':'')+'"><h1>'+(registering?'Registro de estudiante':'Iniciar sesión')+'</h1><p class="muted">'+(registering?'Crea tu cuenta para elegir tu carrera y organizar tus ramos.':'Ingresa con tu RUT y contraseña.')+'</p><div class="fields">'+fields+'</div><button type="button" class="link" id="showpw">Mostrar contraseña</button><p role="alert"></p><button class="primary">'+(registering?'Crear cuenta':'Ingresar')+'</button><button class="link alt" type="button" id="switch">'+(registering?'Volver al inicio de sesión':'Crear cuenta de estudiante')+'</button></form></section>';
-
- const f=app.querySelector('form');f.elements.rut.autocomplete='username';f.elements.password.autocomplete=registering?'new-password':'current-password';f.querySelector('[role=alert]').textContent=msg;
-
- f.querySelector('#switch').onclick=()=>{history.pushState(null,'',registering?'/':'/registro');entry(!registering)};
-
- f.querySelector('#showpw').onclick=e=>{const show=f.elements.password.type==='password';for(const k of ['password','confirm'])if(f.elements[k])f.elements[k].type=show?'text':'password';e.target.textContent=show?'Ocultar contraseña':'Mostrar contraseña'};
-
- f.onsubmit=async e=>{
+ nav.innerHTML='';
+ const title=registering?'Registro de estudiante':'Iniciar sesión';
+ const rut=accessField('RUT','rut','autocomplete="username" required');
+ const password=accessField('Contraseña','password',registering
+   ?'type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="passwordHint"'
+   :'type="password" autocomplete="current-password" required');
+ const fields=registering
+   ?accessField('Nombres','first','autocomplete="given-name" maxlength="80" required')
+    +accessField('Apellidos','last','autocomplete="family-name" maxlength="80" required')
+    +rut+accessField('Correo','email','type="email" autocomplete="email" maxlength="254" required')
+    +accessField('Código de invitación, si te lo entregaron','invite','autocomplete="off"',true)
+    +password+accessField('Confirmar contraseña','confirm','type="password" autocomplete="new-password" required')
+   :rut+password;
+ app.innerHTML=`<section class="access">
+   <div class="identity"><div class="brandmark" aria-hidden="true"><i></i><i></i><i></i></div><strong>Agenda Académica</strong></div>
+   <form id="login" class="${registering?'registration':''}" aria-labelledby="accessTitle">
+     <h1 id="accessTitle" tabindex="-1">${title}</h1>
+     <p class="muted">${registering?'Completa tus datos para crear tu cuenta.':'Ingresa con tu RUT y contraseña.'}</p>
+     <div class="fields">${fields}</div>
+     ${registering?'<p class="muted access-hint" id="passwordHint">Usa al menos 12 caracteres.</p>':''}
+     <label class="password-toggle"><input type="checkbox" id="showpw"> Mostrar contraseña</label>
+     <p data-access-message tabindex="-1" role="status"></p>
+     <button class="primary" type="submit">${registering?'Crear cuenta':'Ingresar'}</button>
+     <a class="alt" id="switch" href="${registering?'/login':'/registro'}">${registering?'Volver al inicio de sesión':'Crear cuenta de estudiante'}</a>
+   </form>
+ </section>`;
+ const form=app.querySelector('#login');
+ const heading=form.querySelector('h1'), feedback=form.querySelector('[data-access-message]');
+ const {rut:rutInput,password:passwordInput,confirm:confirmInput}=form.elements;
+ const submit=form.querySelector('button[type=submit]'), link=form.querySelector('#switch');
+ rutInput.value=accessRut;
+ let busy=false;
+ function status(text,isError=false){
+   feedback.textContent=text;
+   feedback.classList.toggle('access-error',isError);
+   feedback.setAttribute('role',isError?'alert':'status');
+ }
+ status(message);
+ if(focus){window.scrollTo(0,0);heading.focus({preventScroll:true});}
+ link.onclick=e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    e.preventDefault();
+   if(busy)return;
+   accessRut=rutInput.value.trim();
+   history.pushState(null,'',link.getAttribute('href'));
+   entry(!registering,'',true);
+ };
+ form.querySelector('#showpw').onchange=e=>{
+   const type=e.target.checked?'text':'password';
+   passwordInput.type=type;
+   if(confirmInput)confirmInput.type=type;
+ };
+ if(confirmInput){
+   const match=()=>confirmInput.setCustomValidity(confirmInput.value===passwordInput.value?'':'Las contraseñas deben coincidir.');
+   passwordInput.addEventListener('input',match);
+   confirmInput.addEventListener('input',match);
+ }
+ form.onsubmit=async e=>{
+   e.preventDefault();
+   if(busy)return;
+   busy=true;
+   submit.disabled=true;
+   form.setAttribute('aria-busy','true');
+   link.setAttribute('aria-disabled','true');
+   status(registering?'Creando cuenta…':'Iniciando sesión…');
    unlockAlarmSound();
-   const credentials=Object.fromEntries(new FormData(f));
+   const credentials=Object.fromEntries(new FormData(form));
+   credentials.rut=credentials.rut.trim();
    try{
      if(registering){
        const result=await api('register',credentials);
+       if(!form.isConnected)return;
+       accessRut=credentials.rut;
        if(result.pending){
          history.replaceState(null,'','/login');
-         entry(false,'Solicitud enviada. Administración debe activar tu cuenta.');
+         entry(false,'Cuenta solicitada. Administración debe activar tu acceso.',true);
          return;
        }
+       try{
+         await api('login',{rut:credentials.rut,password:credentials.password});
+       }catch{
+         if(form.isConnected){
+           history.replaceState(null,'','/login');
+           entry(false,'Cuenta creada. Ingresa con tu RUT y contraseña.',true);
+         }
+         return;
+       }
+     }else{
+       await api('login',{rut:credentials.rut,password:credentials.password});
      }
-     await api('login',{rut:credentials.rut,password:credentials.password});
+     if(!form.isConnected)return;
+     accessRut='';
      await boot(true);
-   }catch(error){f.querySelector('[role=alert]').textContent=error.message}
+   }catch(error){
+     if(form.isConnected){status(error.message,true);feedback.focus({preventScroll:true})}
+   }finally{
+     if(form.isConnected){
+       busy=false;
+       submit.disabled=false;
+       form.removeAttribute('aria-busy');
+       link.removeAttribute('aria-disabled');
+     }
+   }
  };
 }
 

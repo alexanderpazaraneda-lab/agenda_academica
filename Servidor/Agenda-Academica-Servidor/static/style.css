@@ -63,3 +63,28 @@ body .activity-notice{display:grid;gap:8px}.activity-notice button{margin:2px}
  body:not(.guest) header,body:not(.guest) main{margin-left:10px;margin-right:10px}
  header{margin-bottom:10px}.pagehead{margin-top:14px}
 }
+
+.guest .access{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);align-items:stretch;min-height:570px}
+.guest .identity{align-content:center;padding:24px;border:0}
+.guest #login{align-self:center;min-width:0;padding:0}
+.guest #login h1{margin-block:0 8px}
+.guest .fields{gap:2px 12px}
+.guest .fields input{width:100%;min-width:0;height:40px}
+.guest .registration .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.guest .registration .full-field{grid-column:1/-1}
+.guest .password-toggle{display:flex;align-items:center;gap:8px;margin:12px 0}
+.guest .password-toggle input{margin:0}
+.guest .access-hint{font-size:.85rem;margin:2px 0}
+.guest .alt{display:block;text-align:center;padding:8px}
+.guest [data-access-message]{margin:0 0 8px;overflow-wrap:anywhere;color:var(--soft)}
+.guest [data-access-message]:empty{display:none}
+.guest [data-access-message].access-error{color:var(--alert)}
+.guest [aria-disabled=true]{opacity:.65;cursor:wait}
+@media(max-width:700px){
+ .guest main{display:block;min-height:100dvh;padding:55px 12px 24px}
+ .guest .access{grid-template-columns:minmax(0,1fr);min-height:0;gap:16px;margin-inline:auto;max-width:490px;padding:18px}
+ .guest .identity{display:flex;align-items:center;justify-content:flex-start;padding:6px 0}
+ .guest .identity .brandmark{margin:0;width:44px;height:36px}
+ .guest .identity .brandmark i{width:7px;max-height:26px}
+}
+@media(max-width:450px){.guest .registration .fields{grid-template-columns:minmax(0,1fr)}}
