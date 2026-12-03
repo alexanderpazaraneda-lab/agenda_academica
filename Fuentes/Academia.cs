@@ -12,7 +12,7 @@ using D = System.Collections.Generic.Dictionary<string,object>;
 
 namespace Academia {
 public partial class Agenda : Form {
-    readonly FlowLayoutPanel body=new BufferedFlow(), menu=new BufferedFlow();
+    readonly BufferedFlow body=new BufferedFlow(), menu=new BufferedFlow();
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     CookieContainer cookies=new CookieContainer();
     string server,owner,profile;
@@ -77,15 +77,25 @@ public partial class Agenda : Form {
 
     long screenRequest;
     int renderDepth;
+    Control pageFocus;
     void Run(Action action){
-        bool outer=renderDepth++==0;
-        if(outer){body.SuspendLayout();menu.SuspendLayout();}
-        try{action();}
-        catch(Exception error){MessageBox.Show(this,error.Message,"Academia",MessageBoxButtons.OK,MessageBoxIcon.Information);}
-        finally{
-            renderDepth--;
-            if(outer){menu.ResumeLayout(true);body.ResumeLayout(true);body.Invalidate(true);}
+        try{
+            bool outer=renderDepth++==0;
+            if(outer){body.SuspendLayout();menu.SuspendLayout();}
+            try{action();}
+            finally{
+                renderDepth--;
+                if(outer){
+                    try{menu.ResumeLayout(true);body.ResumeLayout(true);}
+                    finally{body.EndPageUpdate();}
+                    var focus=pageFocus;
+                    pageFocus=null;
+                    if(focus!=null&&body.Contains(focus))focus.Focus();
+                    if(sectionHeading!=null)sectionHeading.Reveal();
+                }
+            }
         }
+        catch(Exception error){MessageBox.Show(this,error.Message,"Academia",MessageBoxButtons.OK,MessageBoxIcon.Information);}
     }
 
     void OnUi(Action action){
@@ -126,15 +136,27 @@ public partial class Agenda : Form {
 
     void Page(string title){
         screenRequest++;
+        if(renderDepth>0)body.BeginPageUpdate();
+        pageFocus=null;
         AcceptButton=null;accessStatus=null;
         body.AutoScrollPosition=Point.Empty;
         Clear(body);
+        sectionHeading=session==null?null:new SectionHeading(renderDepth>0&&pageName!=title);
         pageName=title;
         SetLoadStatus("");
-        if(surfaceGuest!=(session==null))LayoutSurface();else UpdateShellText();
-        LabelText(title,22);
+        if(surfaceGuest!=(session==null))LayoutSurface();
+        else{UpdateShellText();PaintControl(menu);}
+        LabelText(title,22,sectionHeading);
     }
-    void LabelText(string text,int size=10){body.Controls.Add(new Label{Text=text,AutoSize=true,MaximumSize=new Size(585,0),Font=new Font(size>=17?"Segoe UI Semibold":"Segoe UI",size,size>12?FontStyle.Bold:FontStyle.Regular),Margin=new Padding(3,8,3,4)});}
+    void LabelText(string text,int size=10,Label label=null){
+        label=label??new Label();
+        label.Text=text;
+        label.AutoSize=true;
+        label.MaximumSize=new Size(585,0);
+        label.Font=new Font(size>=17?"Segoe UI Semibold":"Segoe UI",size,size>12?FontStyle.Bold:FontStyle.Regular);
+        label.Margin=new Padding(3,8,3,4);
+        body.Controls.Add(label);
+    }
     TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{BorderStyle=BorderStyle.FixedSingle,Width=360,Text=value,UseSystemPasswordChar=secret,AccessibleName=label,Margin=new Padding(3,3,3,8)};body.Controls.Add(t);return t;}
     ComboBox Choice(string label,IEnumerable<string> values){LabelText(label);var c=new ComboBox{Width=360,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};StyleChoice(c,label);body.Controls.Add(c);Fill(c,values);return c;}
     static void Fill(ComboBox c,IEnumerable<string> values){c.Items.Clear();c.Items.AddRange(values.Cast<object>().ToArray());if(c.Items.Count>0)c.SelectedIndex=0;}
@@ -432,8 +454,9 @@ public partial class Agenda : Form {
         Page("Calendario");var first=new DateTime(day.Year,day.Month,1);var all=Rows(agenda["activities"]);
         var monthTitle=first.ToString("MMMM yyyy",new System.Globalization.CultureInfo("es-CL"));LabelText(monthTitle,15);
         var strip=new FlowLayoutPanel{AutoSize=true,WrapContents=false};body.Controls.Add(strip);
-        foreach(int offset in new[]{-1,0,1}){int step=offset;var b=new Button{AutoSize=true,Text=step<0?"Anterior":step>0?"Siguiente":"Hoy",FlatStyle=FlatStyle.Flat};b.Click+=(s,e)=>Run(()=>RenderMonth(step==0?DateTime.Today:first.AddMonths(step)));strip.Controls.Add(b);Quiet(b);}
+        foreach(int offset in new[]{-1,0,1}){int step=offset;var b=new Button{AutoSize=true,Text=step<0?"Anterior":step>0?"Siguiente":"Hoy",FlatStyle=FlatStyle.Flat};b.Click+=(s,e)=>Run(()=>RenderMonth(step==0?SantiagoNow().Date:first.AddMonths(step)));strip.Controls.Add(b);Quiet(b);}
         var grid=new TableLayoutPanel{ColumnCount=7,RowCount=7,Width=Math.Max(320,Math.Min(680,body.Width-76)),Height=260,CellBorderStyle=TableLayoutPanelCellBorderStyle.Single};
+        grid.SuspendLayout();
         for(int i=0;i<7;i++)grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f/7));
         grid.RowStyles.Add(new RowStyle(SizeType.Absolute,24));for(int i=0;i<6;i++)grid.RowStyles.Add(new RowStyle(SizeType.Percent,100f/6));
         string[] days={"Lu","Ma","Mi","Ju","Vi","Sá","Do"};for(int i=0;i<7;i++)grid.Controls.Add(new Label{Text=days[i],Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter},i,0);
@@ -441,7 +464,9 @@ public partial class Agenda : Form {
         for(int i=1;i<=DateTime.DaysInMonth(day.Year,day.Month);i++){DateTime value=first.AddDays(i-1);int pos=start+i-1;var count=all.Count(x=>S(x,"due").StartsWith(value.ToString("yyyy-MM-dd")));
             var b=new Button{Text=i+(count>0?"  •":""),Dock=DockStyle.Fill,Margin=Padding.Empty,FlatStyle=FlatStyle.Flat,AccessibleName=value.ToShortDateString()+" · "+count+" actividades"};b.FlatAppearance.BorderSize=0;b.Tag=value==day.Date?"primary":"secondary";
             b.Click+=(s,e)=>Run(()=>RenderMonth(value));grid.Controls.Add(b,pos%7,pos/7+1);}
-        body.Controls.Add(grid);LabelText(day.ToString("dd MMMM",new System.Globalization.CultureInfo("es-CL")),15);
+        grid.ResumeLayout(true);
+        body.Controls.Add(grid);
+        LabelText(day.ToString("dd MMMM",new System.Globalization.CultureInfo("es-CL")),15);
         var items=all.Where(x=>S(x,"due").StartsWith(day.ToString("yyyy-MM-dd"))).ToList();
         if(items.Count==0)LabelText("Sin actividades.");foreach(var a in items)Quiet(Button(S(a,"due").Substring(11)+"   "+S(a,"title"),()=>Detail(a,false)));
     }

@@ -43,3 +43,11 @@ En Chrome se probaron 360, 760 y 1.366 píxeles de ancho, teclado, historial atr
 Con un servidor de ensayo que agregó 1,05 segundos a cada lectura, se comprobó que el clic de inicio devolvió el control en 22 ms y dos cambios seguidos de pantalla en 2 ms. La última sección elegida permaneció visible aunque llegara después la respuesta de otra sección. El indicador de carga conservó su posición en el encabezado. Se probó la tarjeta de aviso dentro de Academia y su cierre, con una sola ventana nativa. También se verificó en Chrome que un sondeo de avisos sin cambios mantenga los elementos del panel.
 
 [Acceso y contorno](../../docs/inicio-windows.png) · [Pantalla Hoy](../../docs/hoy-escritorio.png)
+
+## Regresión al abrir el calendario
+
+Se reprodujo el recorrido Actividades → Nueva actividad → Calendario con el formulario desplazado. La versión anterior exponía los controles del calendario mientras todavía se estaban distribuyendo. La compilación corregida completó la distribución antes del repintado y restauró el desplazamiento al inicio del calendario. También se comprobaron el registro, el foco del RUT al volver al inicio y los cambios rápidos entre Calendario, Mi malla, Horario y Avisos.
+
+## Transición entre secciones
+
+Al quedar lista la nueva sección, una línea azul bajo el título se dibuja en 240 ms. Se observaron estados intermedios y se verificó que el título y la cuadrícula conservaran su posición. Cambiar de mes deja el acento fijo. La animación respeta el ajuste correspondiente de Windows.

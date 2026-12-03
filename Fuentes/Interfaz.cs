@@ -1,10 +1,12 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Windows.Forms;
@@ -35,12 +37,83 @@ public partial class Agenda {
     string loadStatus="";
     FlowLayoutPanel todayCards;
     Panel alertPreview;
+    SectionHeading sectionHeading;
+    sealed class SectionHeading : Label {
+        const uint GetClientAreaAnimation=0x1042;
+        const int DurationMs=240;
+        readonly Timer animation;
+        readonly Stopwatch elapsed=new Stopwatch();
+        float progress=1;
+        public Color Accent;
+
+        [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+        static extern bool SystemParametersInfo(uint action,uint param,out int value,uint flags);
+
+        public SectionHeading(bool animate){
+            DoubleBuffered=true;
+            MinimumSize=new Size(64,0);
+            Padding=new Padding(0,0,0,10);
+            int enabled;
+            if(!animate||!SystemParametersInfo(GetClientAreaAnimation,0,out enabled,0)||enabled==0)return;
+            progress=0;
+            animation=new Timer{Interval=16};
+            animation.Tick+=(sender,e)=>{
+                progress=Math.Min(1f,(float)(elapsed.Elapsed.TotalMilliseconds/DurationMs));
+                Invalidate(new Rectangle(0,Height-9,Width,9));
+                if(progress>=1){animation.Stop();elapsed.Stop();}
+            };
+        }
+
+        public void Reveal(){
+            if(animation==null||elapsed.ElapsedTicks!=0||IsDisposed)return;
+            elapsed.Start();
+            animation.Start();
+        }
+
+        protected override void OnPaint(PaintEventArgs e){
+            base.OnPaint(e);
+            if(progress<=0)return;
+            float remaining=1-progress;
+            float eased=1-remaining*remaining*remaining;
+            e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+            using(var pen=new Pen(Color.FromArgb((int)(Accent.A*eased),Accent),2.5f)){
+                pen.StartCap=pen.EndCap=LineCap.Round;
+                e.Graphics.DrawLine(pen,4f,Height-5f,4f+52f*eased,Height-5f);
+            }
+        }
+
+        protected override void Dispose(bool disposing){
+            if(disposing&&animation!=null)animation.Dispose();
+            base.Dispose(disposing);
+        }
+    }
     sealed class BufferedFlow : FlowLayoutPanel {
+        const int WmSetRedraw=0x000B;
+        const uint RedrawPage=0x0001|0x0004|0x0080|0x0100|0x0400; // INVALIDATE, ERASE, ALLCHILDREN, UPDATENOW, FRAME
+        IntPtr frozenHandle;
+        [DllImport("user32.dll")]
+        static extern IntPtr SendMessage(IntPtr window,int message,IntPtr wParam,IntPtr lParam);
+        [DllImport("user32.dll")]
+        static extern bool RedrawWindow(IntPtr window,IntPtr rect,IntPtr region,uint flags);
+
         public Color SurfaceFill, SurfaceEdge;
         public int Radius;
         public BufferedFlow(){
             DoubleBuffered=true;
             SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.SupportsTransparentBackColor,true);
+        }
+        public void BeginPageUpdate(){
+            if(frozenHandle!=IntPtr.Zero||!IsHandleCreated||!Visible)return;
+            // Hold the current pixels while native child windows are created and laid out.
+            frozenHandle=Handle;
+            SendMessage(frozenHandle,WmSetRedraw,IntPtr.Zero,IntPtr.Zero);
+        }
+        public void EndPageUpdate(){
+            var window=frozenHandle;
+            frozenHandle=IntPtr.Zero;
+            if(window==IntPtr.Zero||!IsHandleCreated||Handle!=window)return;
+            SendMessage(window,WmSetRedraw,new IntPtr(1),IntPtr.Zero);
+            RedrawWindow(window,IntPtr.Zero,IntPtr.Zero,RedrawPage);
         }
         protected override void OnPaintBackground(PaintEventArgs e){
             base.OnPaintBackground(e);
@@ -121,7 +194,6 @@ public partial class Agenda {
         breadcrumb.Text=loadStatus!=""?loadStatus:"Agenda académica   /   "+pageName;
         breadcrumb.AutoEllipsis=true;
         if(session!=null){var u=(D)session["user"];account.Text=S(u,"name")+"   ·   "+profile;}
-        PaintControl(menu);
     }
 
     void SetLoadStatus(string status){
@@ -157,6 +229,7 @@ public partial class Agenda {
         }
     }
     void PaintControl(Control c){
+        if(c is SectionHeading)((SectionHeading)c).Accent=dark?Color.FromArgb(132,187,255):Color.FromArgb(41,105,183);
         c.ForeColor=TextColor;
         if(c is Button){
             var b=(Button)c;
@@ -294,8 +367,7 @@ public partial class Agenda {
             body.ResumeLayout(true);
         }
         body.AutoScrollPosition=Point.Empty;
-        if(focus!=null&&Visible)focus.Focus();
-        body.Invalidate(true);
+        if(focus!=null&&Visible)pageFocus=focus;
     }
 
     int AccessWidth(){return Math.Max(150,body.ClientSize.Width-body.Padding.Horizontal-SystemInformation.VerticalScrollBarWidth-8);}
