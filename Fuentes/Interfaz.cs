@@ -14,8 +14,8 @@ using D=System.Collections.Generic.Dictionary<string,object>;
 
 namespace Academia {
 public partial class Agenda {
-    readonly GlassPanel card=new GlassPanel(),identity=new GlassPanel();
-    readonly Panel top=new Panel();
+    readonly GlassPanel card=new GlassPanel(),identity=new GlassPanel(),top=new GlassPanel{Corner=13};
+    static readonly Padding AccessCellMargin=new Padding(3,1,9,6);
     sealed class GlassPanel : Panel {
         public Color Tint, Sheen, Edge;
         public int Corner=18;
@@ -31,13 +31,40 @@ public partial class Agenda {
         }
     }
     readonly Label breadcrumb=new Label(),account=new Label();
-    readonly Button theme=new Button(),connection=new Button();
+    readonly Button theme=new GlassButton(),connection=new GlassButton();
     bool dark, surfaceGuest, wallpaperDark;
     Bitmap wallpaper;
     string loadStatus="";
     FlowLayoutPanel todayCards;
     Panel alertPreview;
     SectionHeading sectionHeading;
+    sealed class GlassButton : Button {
+        public bool UseGlass, Navigation, Current;
+        public Color Fill, Hover, Edge;
+
+        public GlassButton(){DoubleBuffered=true;}
+
+        protected override void OnPaint(PaintEventArgs e){
+            if(!UseGlass){base.OnPaint(e);return;}
+            bool hovered=Enabled&&ClientRectangle.Contains(PointToClient(Cursor.Position));
+            var fill=Enabled?(hovered?Hover:Fill):Color.FromArgb(222,234,249);
+            DrawSurface(e.Graphics,ClientRectangle,Navigation?9:8,fill,fill,Edge);
+            if(Current&&Height>15){
+                using(var pen=new Pen(Color.FromArgb(35,101,181),2.5f)){
+                    pen.StartCap=pen.EndCap=LineCap.Round;
+                    e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+                    e.Graphics.DrawLine(pen,4,8,4,Height-8);
+                }
+            }
+            var textBounds=Rectangle.Inflate(ClientRectangle,-(Navigation?12:6),0);
+            var alignment=Navigation?TextFormatFlags.Left:TextFormatFlags.HorizontalCenter;
+            var flags=alignment|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine;
+            if(!ShowKeyboardCues)flags|=TextFormatFlags.HidePrefix;
+            TextRenderer.DrawText(e.Graphics,Text,Font,textBounds,
+                Enabled?ForeColor:Color.FromArgb(80,104,133),flags);
+            if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(ClientRectangle,-5,-4));
+        }
+    }
     sealed class SectionHeading : Label {
         const uint GetClientAreaAnimation=0x1042;
         const int DurationMs=240;
@@ -96,7 +123,7 @@ public partial class Agenda {
         [DllImport("user32.dll")]
         static extern bool RedrawWindow(IntPtr window,IntPtr rect,IntPtr region,uint flags);
 
-        public Color SurfaceFill, SurfaceEdge;
+        public Color SurfaceFill, SurfaceSheen, SurfaceEdge;
         public int Radius;
         public BufferedFlow(){
             DoubleBuffered=true;
@@ -117,7 +144,7 @@ public partial class Agenda {
         }
         protected override void OnPaintBackground(PaintEventArgs e){
             base.OnPaintBackground(e);
-            if(Radius>0)DrawSurface(e.Graphics,ClientRectangle,Radius,SurfaceFill,SurfaceFill,SurfaceEdge);
+            if(Radius>0)DrawSurface(e.Graphics,ClientRectangle,Radius,SurfaceSheen,SurfaceFill,SurfaceEdge);
         }
     }
     string pageName="";
@@ -126,19 +153,20 @@ public partial class Agenda {
         var state=graphics.Save();
         graphics.SmoothingMode=SmoothingMode.AntiAlias;
         graphics.PixelOffsetMode=PixelOffsetMode.HighQuality;
-        graphics.TranslateTransform(.5f,.5f);
+        graphics.TranslateTransform(bounds.X+.5f,bounds.Y+.5f);
         using(var shape=Outline(bounds.Width-2,bounds.Height-2,radius))
-        using(var brush=new LinearGradientBrush(bounds,sheen,tint,LinearGradientMode.ForwardDiagonal)){
+        using(var brush=new LinearGradientBrush(new Rectangle(Point.Empty,bounds.Size),sheen,tint,LinearGradientMode.ForwardDiagonal)){
             graphics.FillPath(brush,shape);
             if(edge.A>0)using(var pen=new Pen(edge))graphics.DrawPath(pen,shape);
         }
         graphics.Restore(state);
     }
-    Color Paper {get{return dark?Color.FromArgb(16,32,60):Color.White;}}
-    Color Canvas {get{return dark?Color.FromArgb(7,17,36):Color.FromArgb(226,238,255);}}
+    Color Paper {get{return dark?Color.FromArgb(16,32,60):Color.FromArgb(247,251,255);}}
+    Color Canvas {get{return dark?Color.FromArgb(7,17,36):Color.FromArgb(213,233,251);}}
     Color TextColor {get{return dark?Color.FromArgb(232,241,251):ink;}}
-    Color Line {get{return dark?Color.FromArgb(62,95,145):Color.FromArgb(176,205,243);}}
-    Color FieldColor {get{return dark?Color.FromArgb(10,25,51):Color.FromArgb(239,246,255);}}
+    Color Line {get{return dark?Color.FromArgb(62,95,145):Color.FromArgb(157,185,217);}}
+    Color FieldColor {get{return dark?Color.FromArgb(10,25,51):Color.FromArgb(248,252,255);}}
+    Color FieldEdge {get{return dark?Line:Color.FromArgb(122,153,190);}}
     string ThemeFile {get{return Path.Combine(Path.GetDirectoryName(config),"tema.txt");}}
     void InitializeSurface(){
         DoubleBuffered=true;AutoScaleMode=AutoScaleMode.Dpi;MinimumSize=new Size(640,500);
@@ -149,6 +177,7 @@ public partial class Agenda {
         card.Controls.Add(identity);card.Controls.Add(body);
         top.Controls.Add(breadcrumb);top.Controls.Add(account);top.Controls.Add(connection);top.Controls.Add(theme);
         top.Font=new Font("Segoe UI",10);breadcrumb.TextAlign=ContentAlignment.MiddleLeft;account.TextAlign=ContentAlignment.MiddleRight;
+        account.AutoEllipsis=true;
         theme.AccessibleName="Cambiar tema";theme.Click+=(s,e)=>Run(()=>{dark=!dark;Directory.CreateDirectory(Path.GetDirectoryName(config));File.WriteAllText(ThemeFile,dark?"oscuro":"claro");ApplyColors();});
         connection.Text="Servidor";connection.Click+=(s,e)=>Run(Settings);
         foreach(var button in new[]{theme,connection}){button.FlatStyle=FlatStyle.Flat;button.FlatAppearance.BorderSize=0;}
@@ -162,6 +191,8 @@ public partial class Agenda {
     void DrawBrand(object sender,PaintEventArgs e){
         var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
         int x=identity.Width/2-27,y=identity.Height/2-40;
+        if(!dark)DrawSurface(g,new Rectangle(identity.Width/2-46,y-23,92,82),19,
+            Color.FromArgb(242,255,255,255),Color.FromArgb(233,215,234,255),Color.FromArgb(139,175,215));
         for(int i=0;i<3;i++){
             int h=16+i*11,left=x+i*17,baseY=y+38;
             using(var brush=new SolidBrush(i==0?Color.FromArgb(40,125,214):dark?Color.LightSteelBlue:ink))
@@ -173,9 +204,11 @@ public partial class Agenda {
         if(IsDisposed||ClientSize.Width<100)return;
         bool guest=session==null;surfaceGuest=guest;int w=ClientSize.Width,h=ClientSize.Height;
         menu.Visible=!guest;identity.Visible=guest&&w>=790;connection.Visible=guest;account.Visible=!guest;breadcrumb.Visible=!guest;
-        top.SetBounds(guest?12:210,8,w-(guest?24:230),44);
-        theme.SetBounds(top.Width-90,2,90,36);connection.SetBounds(top.Width-185,2,90,36);
-        breadcrumb.SetBounds(0,0,Math.Max(80,top.Width-350),40);account.SetBounds(Math.Max(0,top.Width-345),0,245,40);
+        top.SetBounds(guest?w-238:205,8,guest?218:w-225,44);
+        theme.SetBounds(top.Width-113,5,104,34);connection.SetBounds(top.Width-217,5,96,34);
+        int headerWidth=theme.Left-14,crumbWidth=headerWidth*55/100;
+        breadcrumb.SetBounds(14,0,Math.Max(1,crumbWidth-14),44);
+        account.SetBounds(crumbWidth,0,Math.Max(1,headerWidth-crumbWidth),44);
         UpdateShellText();
         int width=guest?Math.Min(850,w-38):w-225;
         int height=guest?Math.Min(652,h-74):h-80;
@@ -184,11 +217,18 @@ public partial class Agenda {
         int brand=guest&&w>=790?width*35/100:0;
         identity.SetBounds(16,18,Math.Max(1,brand-24),height-36);
         body.SetBounds(brand+12,12,width-brand-24,height-24);
-        int inset=guest?Math.Max(22,(body.Width-520)/2):30;
-        body.Padding=new Padding(inset,22,guest?inset:16,24);
+        UpdateBodyPadding();
         if(guest)ResizeAccessForm();
         ResizeTodayCards();
         ApplyColors();
+    }
+    void UpdateBodyPadding(){
+        int inset=surfaceGuest?Math.Max(22,(body.Width-520)/2):30;
+        bool compact=surfaceGuest&&body.Height<400;
+        int topInset=compact?9:22;
+        if(surfaceGuest&&identity.Visible&&pageName!="Registro de estudiante")
+            topInset=Math.Max(topInset,(body.Height-375)/2);
+        body.Padding=new Padding(inset,topInset,surfaceGuest?inset:16,compact?10:24);
     }
     void UpdateShellText(){
         breadcrumb.Text=loadStatus!=""?loadStatus:"Agenda académica   /   "+pageName;
@@ -213,18 +253,24 @@ public partial class Agenda {
         body.BackColor=Color.Transparent;
         menu.BackColor=Color.Transparent;
         var rail=(BufferedFlow)menu;
-        rail.Radius=14;
-        rail.SurfaceFill=dark?Color.FromArgb(18,36,70):Color.FromArgb(240,248,255);
+        rail.Radius=16;
+        rail.SurfaceFill=dark?Color.FromArgb(18,36,70):Color.FromArgb(175,221,239,255);
+        rail.SurfaceSheen=dark?rail.SurfaceFill:Color.FromArgb(224,250,253,255);
         rail.SurfaceEdge=Line;
-        card.Tint=Paper;
-        card.Sheen=dark?Color.FromArgb(22,44,80):Color.FromArgb(250,253,255);
-        identity.Tint=identity.Sheen=Color.Transparent;
+        card.Tint=dark?Paper:Color.FromArgb(188,227,241,255);
+        card.Sheen=dark?Color.FromArgb(22,44,80):Color.FromArgb(229,255,255,255);
+        identity.Tint=dark?Color.Transparent:Color.FromArgb(135,191,221,250);
+        identity.Sheen=dark?Color.Transparent:Color.FromArgb(194,234,247,255);
+        identity.Edge=dark?Color.Transparent:Color.FromArgb(160,172,198,228);
+        top.Tint=dark||surfaceGuest?Color.Transparent:Color.FromArgb(172,223,239,255);
+        top.Sheen=dark||surfaceGuest?Color.Transparent:Color.FromArgb(216,252,254,255);
+        top.Edge=Line;
         card.Edge=Line;theme.Text=dark?"Tema claro":"Tema oscuro";
         PaintControl(top);foreach(Control c in body.Controls)PaintControl(c);foreach(Control c in menu.Controls)PaintControl(c);
-        Invalidate();top.Invalidate();identity.Invalidate();card.Invalidate();body.Invalidate();
+        Invalidate();top.Invalidate();identity.Invalidate();card.Invalidate();menu.Invalidate();body.Invalidate();
         if(alertPreview is GlassPanel){
             var notice=(GlassPanel)alertPreview;
-            notice.Tint=notice.Sheen=FieldColor;notice.Edge=Line;notice.Invalidate();
+            StyleAlertSurface(notice);
             PaintControl(notice);
         }
     }
@@ -235,27 +281,52 @@ public partial class Agenda {
             var b=(Button)c;
             bool primary=(string)b.Tag=="primary";
             bool nav=(string)b.Tag=="nav";
-            bool active=nav && (b.Text==pageName || (b.Text=="Actividades"&&(pageName=="Nueva actividad"||pageName=="Editar actividad")) || (b.Text=="Personas"&&pageName=="Comunidad académica"));
-            b.BackColor=primary?blue:active?(dark?Color.FromArgb(41,83,145):Color.FromArgb(203,226,255)):nav?((BufferedFlow)menu).SurfaceFill:FieldColor;
+            bool active=nav && b.Text==NavigationSection();
+            b.BackColor=primary?blue:active?(dark?Color.FromArgb(41,83,145):Color.FromArgb(201,224,250)):nav?(dark?menu.SurfaceFill:Color.Transparent):FieldColor;
             b.ForeColor=primary?Color.White:TextColor;
             b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(38,101,179):dark?Color.FromArgb(43,72,117):Color.FromArgb(217,235,255);
+            var glass=b as GlassButton;
+            if(glass!=null){
+                glass.UseGlass=!dark;
+                glass.Navigation=nav;
+                glass.Current=active;
+                glass.Fill=nav?b.BackColor:primary?blue:Color.FromArgb(210,247,252,255);
+                glass.Hover=primary?Color.FromArgb(26,71,148):Color.FromArgb(200,224,249);
+                glass.Edge=primary||nav&&!active?Color.Transparent:Line;
+                if(!dark)glass.BackColor=Color.Transparent;
+                glass.Invalidate();
+            }
         }
         else if(c is TextBoxBase||c is ListBox||c is ComboBox)c.BackColor=FieldColor;
         else if(c is BufferedFlow&&Equals(c.Tag,"card")){
             var panel=(BufferedFlow)c;
-            panel.SurfaceFill=FieldColor;panel.SurfaceEdge=Line;panel.Invalidate();
+            panel.SurfaceFill=dark?FieldColor:Color.FromArgb(204,224,240,255);
+            panel.SurfaceSheen=dark?panel.SurfaceFill:Color.FromArgb(243,255,255,255);
+            panel.SurfaceEdge=Line;panel.Invalidate();
         }
         else if(c is Label||c is CheckBox){
             c.BackColor=Color.Transparent;
             if(c==accessStatus && Equals(c.Tag,"error"))c.ForeColor=dark?Color.LightPink:Color.FromArgb(145,32,51);
+            if(Equals(c.Tag,"card-title"))c.ForeColor=dark?Color.FromArgb(172,205,251):Color.FromArgb(33,86,147);
         }
         if(c is DataGridView){
             var grid=(DataGridView)c;
             grid.BackgroundColor=Paper;grid.GridColor=Line;grid.DefaultCellStyle.BackColor=Paper;
             grid.DefaultCellStyle.ForeColor=TextColor;grid.ColumnHeadersDefaultCellStyle.BackColor=FieldColor;
             grid.ColumnHeadersDefaultCellStyle.ForeColor=TextColor;
+            grid.DefaultCellStyle.SelectionBackColor=dark?blue:Color.FromArgb(203,225,251);
+            grid.DefaultCellStyle.SelectionForeColor=TextColor;
         }
         foreach(Control child in c.Controls)PaintControl(child);
+    }
+    string NavigationSection(){
+        switch(pageName){
+            case "Nueva actividad": case "Editar actividad": return "Actividades";
+            case "Horario de clases": case "Clase": return "Horario";
+            case "Elegir carrera": case "Todos mis ramos": case "Oferta académica": case "Directorio de carreras": return "Mi malla";
+            case "Comunidad académica": case "Invitación de registro": return "Personas";
+            default: return pageName;
+        }
     }
     void StyleButton(Button b,bool side){
         b.Tag=side?"nav":"primary";b.Cursor=Cursors.Hand;b.Padding=new Padding(8,3,8,3);
@@ -272,22 +343,31 @@ public partial class Agenda {
             wallpaperDark=dark;
             using(var graphics=Graphics.FromImage(wallpaper))
             using(var brush=new LinearGradientBrush(ClientRectangle,
-                dark?Color.FromArgb(7,15,37):Color.FromArgb(228,243,255),
-                dark?Color.FromArgb(19,45,84):Color.FromArgb(178,207,245),
+                dark?Color.FromArgb(7,15,37):Color.FromArgb(223,241,253),
+                dark?Color.FromArgb(19,45,84):Color.FromArgb(164,191,233),
                 LinearGradientMode.ForwardDiagonal)){
                 graphics.FillRectangle(brush,ClientRectangle);
-                var glow=new Rectangle(-ClientSize.Width/4,-ClientSize.Height/2,ClientSize.Width,ClientSize.Height*2);
-                using(var shape=new GraphicsPath()){
-                    shape.AddEllipse(glow);
-                    using(var light=new PathGradientBrush(shape)){
-                        light.CenterColor=dark?Color.FromArgb(120,43,98,192):Color.FromArgb(180,252,254,255);
-                        light.SurroundColors=new[]{Color.Transparent};
-                        graphics.FillEllipse(light,glow);
-                    }
+                int w=ClientSize.Width,h=ClientSize.Height;
+                DrawGlow(graphics,new Rectangle(-w/4,-h/2,w,h*2),
+                    dark?Color.FromArgb(120,43,98,192):Color.FromArgb(206,251,254,255));
+                if(!dark){
+                    DrawGlow(graphics,new Rectangle(w/5,-h/2,w,h*3/2),Color.FromArgb(145,124,166,238));
+                    DrawGlow(graphics,new Rectangle(-w/2,h/3,w*5/4,h*5/4),Color.FromArgb(140,117,211,231));
                 }
             }
         }
         e.Graphics.DrawImageUnscaled(wallpaper,0,0);
+    }
+
+    static void DrawGlow(Graphics graphics,Rectangle bounds,Color center){
+        using(var shape=new GraphicsPath()){
+            shape.AddEllipse(bounds);
+            using(var light=new PathGradientBrush(shape)){
+                light.CenterColor=center;
+                light.SurroundColors=new[]{Color.FromArgb(0,center)};
+                graphics.FillEllipse(light,bounds);
+            }
+        }
     }
 
     void StyleChoice(ComboBox combo,string label){
@@ -305,6 +385,16 @@ public partial class Agenda {
                 selected?Color.White:TextColor,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
             e.DrawFocusRectangle();
         };
+    }
+    void DrawScheduleRow(ListBox list,DrawItemEventArgs e){
+        if(e.Index<0)return;
+        bool selected=(e.State&DrawItemState.Selected)!=0;
+        var fill=selected?blue:e.Index%2==0?FieldColor:dark?Color.FromArgb(18,36,65):Color.FromArgb(232,243,255);
+        using(var brush=new SolidBrush(fill))e.Graphics.FillRectangle(brush,e.Bounds);
+        var textBounds=new Rectangle(e.Bounds.X+10,e.Bounds.Y,Math.Max(1,e.Bounds.Width-20),e.Bounds.Height);
+        TextRenderer.DrawText(e.Graphics,list.GetItemText(list.Items[e.Index]),list.Font,textBounds,
+            selected?Color.White:TextColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+        e.DrawFocusRectangle();
     }
     void ArrangeEditor(TextBox title,ComboBox subject,ComboBox kind,ComboBox priority,DateTimePicker date,TextBox description){
         int full=Math.Max(318,Math.Min(560,body.Width-74));
@@ -329,23 +419,20 @@ public partial class Agenda {
     }
     void FrameInput(TextBox input,int height){
         int index=body.Controls.IndexOf(input);
-        var surface=new Panel{Width=input.Width,Height=height,BackColor=Color.Transparent};
+        var surface=InputFrame(input,height);
+        body.Controls.Add(surface);
+        body.Controls.SetChildIndex(surface,index);
+    }
+    Panel InputFrame(TextBox input,int height){
+        var surface=new Panel{Width=input.Width,Height=height,MinimumSize=new Size(0,height),BackColor=Color.Transparent};
         input.BorderStyle=BorderStyle.None;input.Dock=DockStyle.Fill;
         surface.Padding=new Padding(10,input.Multiline?8:9,10,6);
-        surface.Paint+=(s,e)=>{
-            e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var edge=Outline(surface.Width-1,surface.Height-1,9))
-            using(var fill=new SolidBrush(FieldColor))
-            using(var border=new Pen(input.Focused?Color.FromArgb(101,168,255):Line)){
-                e.Graphics.FillPath(fill,edge);
-                e.Graphics.DrawPath(border,edge);
-            }
-        };
+        surface.Paint+=(s,e)=>DrawSurface(e.Graphics,surface.ClientRectangle,9,FieldColor,FieldColor,
+            input.Focused?(dark?Color.FromArgb(101,168,255):blue):FieldEdge);
         input.GotFocus+=(s,e)=>surface.Invalidate();
         input.LostFocus+=(s,e)=>surface.Invalidate();
         surface.Controls.Add(input);
-        body.Controls.Add(surface);
-        body.Controls.SetChildIndex(surface,index);
+        return surface;
     }
     static FlowLayoutPanel EditorGroup(Control label,Control input){
         var group=new FlowLayoutPanel{FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoSize=true,
@@ -359,6 +446,7 @@ public partial class Agenda {
         Control focus=null;
         try{
             Page(title);
+            UpdateBodyPadding();
             LabelText(description);
             focus=build();
             ResizeAccessForm();
@@ -374,10 +462,16 @@ public partial class Agenda {
 
     void ResizeAccessForm(){
         int width=AccessWidth();
+        bool compact=body.Height<400;
         foreach(Control child in body.Controls){
-            if(child is TableLayoutPanel){child.MinimumSize=new Size(width,0);child.Width=width;}else if(child is Button)child.Width=width;
-            if(child is Label)child.MaximumSize=new Size(width,0);
+            if(child is TableLayoutPanel){child.MinimumSize=new Size(width,0);child.Width=width;}
+            else if(child is Button){child.Width=width-AccessCellMargin.Horizontal;child.Height=compact?34:40;}
+            else if(child is Label){
+                child.MaximumSize=new Size(width,0);
+                child.Margin=compact?new Padding(3,3,3,2):new Padding(3,8,3,4);
+            }
         }
+        if(accessStatus!=null)accessStatus.MinimumSize=new Size(0,compact?15:20);
     }
 
     TableLayoutPanel AccessGrid(bool registration){
@@ -390,14 +484,16 @@ public partial class Agenda {
 
     TextBox AccessField(TableLayoutPanel grid,int column,int row,string name,bool secret=false,string value="",int span=1){
         var cell=new TableLayoutPanel{ColumnCount=1,RowCount=2,AutoSize=true,
-            AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Fill,Margin=new Padding(3,1,9,6),
+            AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Fill,Margin=AccessCellMargin,
             TabIndex=row*grid.ColumnCount+column};
         cell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f));
         var label=new Label{Text=name,AutoSize=true,Margin=new Padding(0,2,0,3)};
-        var field=new TextBox{Text=value,UseSystemPasswordChar=secret,AccessibleName=name,
-            BorderStyle=BorderStyle.FixedSingle,Dock=DockStyle.Fill,Margin=Padding.Empty,TabIndex=0};
+        var field=new TextBox{Text=value,UseSystemPasswordChar=secret,AccessibleName=name,TabIndex=0};
+        var frame=InputFrame(field,34);
+        frame.Dock=DockStyle.Fill;
+        frame.Margin=Padding.Empty;
         cell.Controls.Add(label,0,0);
-        cell.Controls.Add(field,0,1);
+        cell.Controls.Add(frame,0,1);
         grid.Controls.Add(cell,column,row);
         if(span>1)grid.SetColumnSpan(cell,span);
         PaintControl(cell);
@@ -477,12 +573,12 @@ public partial class Agenda {
 
     FlowLayoutPanel OverviewCard(string title,string primary,string detail,string button,Action open){
         var surface=new BufferedFlow{Tag="card",Width=242,Height=177,FlowDirection=FlowDirection.TopDown,WrapContents=false,
-            Margin=new Padding(3,4,9,7),Padding=new Padding(14,11,8,7),BackColor=Color.Transparent,Radius=12,SurfaceFill=FieldColor,SurfaceEdge=Line};
-        surface.Controls.Add(new Label{Text=title,AutoSize=true,Font=new Font("Segoe UI Semibold",10),Margin=new Padding(0,0,0,8)});
+            Margin=new Padding(3,4,9,7),Padding=new Padding(14,11,8,7),BackColor=Color.Transparent,Radius=14};
+        surface.Controls.Add(new Label{Text=title,Tag="card-title",AutoSize=true,Font=new Font("Segoe UI Semibold",10),Margin=new Padding(0,0,0,8)});
         surface.Controls.Add(new Label{Text=primary,AutoSize=true,Font=new Font("Segoe UI Semibold",14),MaximumSize=new Size(210,52),
             AutoEllipsis=true,Margin=new Padding(0,0,0,5)});
         surface.Controls.Add(new Label{Text=detail,AutoSize=true,Margin=new Padding(0,0,0,8)});
-        var link=new Button{Text=button,AutoSize=true,FlatStyle=FlatStyle.Flat,Margin=Padding.Empty};
+        var link=new GlassButton{Text=button,AutoSize=true,FlatStyle=FlatStyle.Flat,Padding=new Padding(7,2,7,2),Margin=Padding.Empty};
         link.FlatAppearance.BorderSize=0;link.Click+=(s,e)=>Run(open);
         surface.Controls.Add(link);Quiet(link);
         todayCards.Controls.Add(surface);

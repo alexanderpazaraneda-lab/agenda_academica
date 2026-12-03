@@ -55,3 +55,7 @@ Al quedar lista la nueva sección, una línea azul bajo el título se dibuja en 
 ## Horarios de ejemplo
 
 La carga de horarios agregó 41 clases a los seis alumnos de demo, con un bloque por ramo del semestre y sin cruces. Una segunda ejecución agregó cero. Se comprobó que el tutor recibe el horario de la agenda compartida y que el docente conserva su clase previa. En `Academia.exe`, la cuenta de Nicolás mostró sus seis clases de Enfermería. Pasaron las 19 pruebas de servidor, incluida la conservación de una clase editada al volver a cargar horarios.
+
+## Tema claro de Windows
+
+Se verificaron el acceso, el registro, Hoy, Calendario y Horario con el tema claro. Los paneles se dibujan con degradados translúcidos, los campos de acceso destacan el foco y el horario alterna el fondo de sus filas. En una ventana de 640 × 500 se comprobó que el inicio de sesión conserva los dos botones a la vista. El cambio al tema oscuro y de regreso mantuvo la sesión y el horario de seis clases, y guardó la preferencia.

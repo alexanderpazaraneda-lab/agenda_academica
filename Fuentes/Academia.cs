@@ -160,7 +160,7 @@ public partial class Agenda : Form {
     TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{BorderStyle=BorderStyle.FixedSingle,Width=360,Text=value,UseSystemPasswordChar=secret,AccessibleName=label,Margin=new Padding(3,3,3,8)};body.Controls.Add(t);return t;}
     ComboBox Choice(string label,IEnumerable<string> values){LabelText(label);var c=new ComboBox{Width=360,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};StyleChoice(c,label);body.Controls.Add(c);Fill(c,values);return c;}
     static void Fill(ComboBox c,IEnumerable<string> values){c.Items.Clear();c.Items.AddRange(values.Cast<object>().ToArray());if(c.Items.Count>0)c.SelectedIndex=0;}
-    Button Button(string text,Action a,bool side=false){var b=new Button{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);StyleButton(b,side);return b;}
+    Button Button(string text,Action a,bool side=false){var b=new GlassButton{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);StyleButton(b,side);return b;}
     string accessRut="";
     Label accessStatus;
 
@@ -454,7 +454,7 @@ public partial class Agenda : Form {
         Page("Calendario");var first=new DateTime(day.Year,day.Month,1);var all=Rows(agenda["activities"]);
         var monthTitle=first.ToString("MMMM yyyy",new System.Globalization.CultureInfo("es-CL"));LabelText(monthTitle,15);
         var strip=new FlowLayoutPanel{AutoSize=true,WrapContents=false};body.Controls.Add(strip);
-        foreach(int offset in new[]{-1,0,1}){int step=offset;var b=new Button{AutoSize=true,Text=step<0?"Anterior":step>0?"Siguiente":"Hoy",FlatStyle=FlatStyle.Flat};b.Click+=(s,e)=>Run(()=>RenderMonth(step==0?SantiagoNow().Date:first.AddMonths(step)));strip.Controls.Add(b);Quiet(b);}
+        foreach(int offset in new[]{-1,0,1}){int step=offset;var b=new GlassButton{AutoSize=true,Text=step<0?"Anterior":step>0?"Siguiente":"Hoy",FlatStyle=FlatStyle.Flat};b.Click+=(s,e)=>Run(()=>RenderMonth(step==0?SantiagoNow().Date:first.AddMonths(step)));strip.Controls.Add(b);Quiet(b);}
         var grid=new TableLayoutPanel{ColumnCount=7,RowCount=7,Width=Math.Max(320,Math.Min(680,body.Width-76)),Height=260,CellBorderStyle=TableLayoutPanelCellBorderStyle.Single};
         grid.SuspendLayout();
         for(int i=0;i<7;i++)grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f/7));
@@ -471,8 +471,16 @@ public partial class Agenda : Form {
         if(items.Count==0)LabelText("Sin actividades.");foreach(var a in items)Quiet(Button(S(a,"due").Substring(11)+"   "+S(a,"title"),()=>Detail(a,false)));
     }
     void Schedule(){Navigate("horario",data=>{agenda=data[0];RenderSchedule();},"agenda"+Query());}
-    void RenderSchedule(){Page("Horario de clases");var days=new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"};var slots=Rows(agenda["slots"]);var list=new ListBox{Width=530,Height=150};body.Controls.Add(list);
-        foreach(var s in slots)list.Items.Add(days[Convert.ToInt32(s["day"])-1]+"  "+S(s,"start")+"–"+S(s,"finish")+"  "+S(s,"name"));if(!Write())return;
+    void RenderSchedule(){Page("Horario de clases");var days=new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"};var slots=Rows(agenda["slots"]);
+        var list=new ListBox{Width=Math.Min(680,ContentWidth()),HorizontalScrollbar=true,BorderStyle=BorderStyle.FixedSingle,
+            DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=Math.Max(28,Font.Height+10),AccessibleName="Clases del horario"};
+        list.Height=list.ItemHeight*Math.Max(2,Math.Min(8,slots.Count))+SystemInformation.HorizontalScrollBarHeight+2;
+        list.Items.AddRange(slots.Select(s=>days[Convert.ToInt32(s["day"])-1]+"  "+S(s,"start")+"–"+S(s,"finish")+"   "+S(s,"name")).Cast<object>().ToArray());
+        list.HorizontalExtent=list.Items.Cast<string>().Select(text=>TextRenderer.MeasureText(text,Font).Width+24).DefaultIfEmpty(0).Max();
+        list.DrawItem+=(s,e)=>DrawScheduleRow(list,e);
+        body.Controls.Add(list);
+        if(slots.Count==0)LabelText("Todavía no hay clases en este horario.");
+        if(!Write())return;
         Action<D> edit=s=>{var subs=Rows(agenda["subjects"]);if(subs.Count==0){Plan();return;}Page("Clase");var day=Choice("Día",days);var subject=Choice("Ramo",subs.Select(x=>S(x,"name")));if(s!=null){day.SelectedIndex=Convert.ToInt32(s["day"])-1;subject.SelectedIndex=subs.FindIndex(x=>S(x,"id")==S(s,"subject"));}
             var start=Field("Inicio (HH:mm)",false,s==null?"09:00":S(s,"start"));var end=Field("Término (HH:mm)",false,s==null?"10:30":S(s,"finish"));Button("Guardar clase",()=>{Post("slot","id",s==null?null:s["id"],"revision",s==null?0:s["revision"],"day",day.SelectedIndex+1,"subject",S(subs[subject.SelectedIndex],"id"),"start",start.Text,"finish",end.Text);Schedule();});};
         Button("Agregar clase",()=>edit(null));Button("Editar clase seleccionada",()=>{if(list.SelectedIndex>=0)edit(slots[list.SelectedIndex]);});}

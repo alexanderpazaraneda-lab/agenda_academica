@@ -83,12 +83,19 @@ public partial class Agenda {
     }
 
     Button AlertAction(string text,Action handler,int x,int width,bool primary=false){
-        var button=new Button{Text=text,Left=x,Top=97,Width=width,Height=34,FlatStyle=FlatStyle.Flat,
+        var button=new GlassButton{Text=text,Left=x,Top=97,Width=width,Height=34,FlatStyle=FlatStyle.Flat,
             Tag=primary?"primary":"secondary"};
         button.FlatAppearance.BorderSize=0;
         button.Click+=(s,e)=>Run(handler);
         alertPreview.Controls.Add(button);
         return button;
+    }
+
+    void StyleAlertSurface(GlassPanel notice){
+        notice.Sheen=dark?FieldColor:Color.FromArgb(249,255,255,255);
+        notice.Tint=dark?FieldColor:Color.FromArgb(245,222,240,255);
+        notice.Edge=Line;
+        notice.Invalidate();
     }
 
     void NotifyActivity(D item){
@@ -101,11 +108,13 @@ public partial class Agenda {
             return;
         }
         DismissAlert();
-        alertPreview=new GlassPanel{Width=408,Height=145,Corner=12,Tint=FieldColor,Sheen=FieldColor,Edge=Line};
+        var notice=new GlassPanel{Width=408,Height=145,Corner=12};
+        StyleAlertSurface(notice);
+        alertPreview=notice;
         var summary=new Label{Text=S(item,"type")+" · "+time,Left=14,Top=10,Width=325,Height=22};
         var heading=new Label{Text=title,Left=14,Top=36,Width=372,Height=53,
             Font=new Font("Segoe UI Semibold",14),AutoEllipsis=true,Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right};
-        var close=new Button{Text="×",AccessibleName="Cerrar aviso",Width=30,Height=32,Left=367,Top=7,
+        var close=new GlassButton{Text="×",AccessibleName="Cerrar aviso",Width=30,Height=32,Left=367,Top=7,
             Anchor=AnchorStyles.Top|AnchorStyles.Right,FlatStyle=FlatStyle.Flat};
         close.Click+=(s,e)=>DismissAlert();
         alertPreview.Controls.Add(summary);alertPreview.Controls.Add(heading);alertPreview.Controls.Add(close);
@@ -144,7 +153,7 @@ public partial class Agenda {
         selector.SelectedIndexChanged+=(s,e)=>update();update();
     }
     Button QuietReadButton(){
-        var button=new Button{Text="Marcar como leído",AutoSize=true};body.Controls.Add(button);Quiet(button);return button;
+        var button=new GlassButton{Text="Marcar como leído",AutoSize=true};body.Controls.Add(button);Quiet(button);return button;
     }
     string studentQuery="",studentCareer="",studentState="";
     int studentPage=1;
