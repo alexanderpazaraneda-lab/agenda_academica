@@ -27,7 +27,7 @@ function entry(registering=false,message='',focus=false){
     +password+accessField('Confirmar contraseña','confirm','type="password" autocomplete="new-password" required')
    :rut+password;
  app.innerHTML=`<section class="access">
-   <div class="identity"><div class="brandmark" aria-hidden="true"><i></i><i></i><i></i></div><strong>Agenda Académica</strong></div>
+   <div class="identity"><div class="brandmark" aria-hidden="true"><i></i><i></i><i></i></div><strong>EntreRamos</strong></div>
    <form id="login" class="${registering?'registration':''}" aria-labelledby="accessTitle">
      <h1 id="accessTitle" tabindex="-1">${title}</h1>
      <p class="muted">${registering?'Completa tus datos para crear tu cuenta.':'Ingresa con tu RUT y contraseña.'}</p>

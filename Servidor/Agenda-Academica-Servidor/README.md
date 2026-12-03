@@ -1,4 +1,4 @@
-# Inicio rápido de la API
+# Inicio rápido de la API de EntreRamos
 
 Requiere Python 3.12. Desde PowerShell en la carpeta de la API:
 

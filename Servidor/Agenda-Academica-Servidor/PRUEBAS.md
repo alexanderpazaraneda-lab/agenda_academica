@@ -77,3 +77,7 @@ En Windows a 120 DPI (125 %) se alternaron los temas y se repintó solo una part
 ## Fecha y hora del aviso
 
 En Windows y Chrome se creó una actividad con un aviso en una fecha y hora distinta de la entrega. Al editarla, el formulario mantuvo la hora guardada. La prueba de servidor también comprobó que mover la entrega y reabrir la actividad conserva la hora del aviso, y que se rechazan una fecha pasada y un aviso posterior a la entrega. Pasaron las 22 pruebas de la API.
+
+## Verificación del paquete de EntreRamos
+
+Se extrajo el paquete de entrega y se arrancó la API con el catálogo inicial y con una copia de la base de la presentación. En la copia se verificaron los cinco perfiles, el acceso a agendas asignadas, la creación de una clase y una actividad con aviso, y las exportaciones CSV, ICS y JSON. Se restauró un respaldo en una base nueva y se comprobó que conservaba la clase, la actividad y la hora del aviso. Pasaron las 22 pruebas desde el servidor extraído y el ejecutable de Windows inició sesión con el nombre EntreRamos.

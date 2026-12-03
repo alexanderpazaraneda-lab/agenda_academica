@@ -108,7 +108,7 @@ function render(){
  if(page==='horario')body=classes(data.slots)+(data.write?(data.subjects.length?btn('Agregar clase','slot:0'):btn('Elegir mis ramos','nav:plan')):'');
  if(page==='calendario')body=calendar();
  if(page==='avisos')body=`<div class="bar">${btn(ringEnabled()?'Desactivar sonido':'Activar sonido','alarmSound')}</div>
-     <p>Con el navegador cerrado, los avisos quedan pendientes y aparecen al volver. En Windows puedes dejar Academia en el área de notificaciones.</p>
+     <p>Con el navegador cerrado, los avisos quedan pendientes y aparecen al volver. En Windows puedes dejar EntreRamos en el área de notificaciones.</p>
      <div id="alarmItems" aria-live="polite">Cargando avisos…</div>`;
  if(page==='plan'){
    const selected=plan.plan[0];

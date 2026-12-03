@@ -10,8 +10,12 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D = System.Collections.Generic.Dictionary<string,object>;
 
+[assembly: System.Reflection.AssemblyTitle("EntreRamos")]
+[assembly: System.Reflection.AssemblyProduct("EntreRamos")]
+
 namespace Academia {
 public partial class Agenda : Form {
+    const string AppName="EntreRamos";
     readonly BufferedFlow body=new BufferedFlow(), menu=new BufferedFlow();
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     CookieContainer cookies=new CookieContainer();
@@ -24,7 +28,7 @@ public partial class Agenda : Form {
     public Agenda(){
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         server=File.Exists(config)?File.ReadAllText(config).Trim():"http://127.0.0.1:8765";
-        Text="Academia | Agenda académica"; Size=new Size(940,730); MinimumSize=new Size(660,490);StartPosition=FormStartPosition.CenterScreen;
+        Text=AppName; Size=new Size(940,730); MinimumSize=new Size(660,490);StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);ForeColor=ink;BackColor=Color.FromArgb(246,249,252);
         body.Dock=DockStyle.Fill;body.AutoScroll=true;body.Padding=new Padding(26,15,10,20);
         menu.Dock=DockStyle.Left;menu.Width=172;menu.BackColor=Color.FromArgb(226,237,248);menu.Padding=new Padding(9,20,4,8);
@@ -63,7 +67,7 @@ public partial class Agenda : Form {
             }
         }catch(WebException ex){
             using(var response=ex.Response as HttpWebResponse){
-                if(response==null)throw new ApiFailure("No se pudo conectar con Academia. Inténtalo de nuevo.",0);
+                if(response==null)throw new ApiFailure("No se pudo conectar con "+AppName+". Inténtalo de nuevo.",0);
                 using(var reader=new StreamReader(response.GetResponseStream())){
                     string raw=reader.ReadToEnd();
                     D error=null;
@@ -95,7 +99,7 @@ public partial class Agenda : Form {
                 }
             }
         }
-        catch(Exception error){MessageBox.Show(this,error.Message,"Academia",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+        catch(Exception error){MessageBox.Show(this,error.Message,AppName,MessageBoxButtons.OK,MessageBoxIcon.Information);}
     }
 
     void OnUi(Action action){
@@ -184,7 +188,7 @@ public partial class Agenda : Form {
     }
 
     void Settings(){
-        AccessPage("Conexión al servidor","Indica la dirección donde está instalada Academia.",()=>{
+        AccessPage("Conexión al servidor","Indica la dirección del servidor de "+AppName+".",()=>{
             var fields=AccessGrid(false);
             var url=AccessField(fields,0,0,"Dirección del servidor",false,server);
             AccessFeedback();
@@ -201,7 +205,7 @@ public partial class Agenda : Form {
                     using(var res=req.GetResponse())
                     using(var reader=new StreamReader(res.GetResponseStream())){
                         var health=new JavaScriptSerializer().DeserializeObject(reader.ReadToEnd()) as D;
-                        if(S(health,"estado")!="disponible")throw new Exception("El servidor de Academia aún no está disponible.");
+                        if(S(health,"estado")!="disponible")throw new Exception("El servidor de "+AppName+" aún no está disponible.");
                     }
                 });
                 if(IsDisposed||url.IsDisposed)return;
@@ -279,7 +283,7 @@ public partial class Agenda : Form {
         profile=S(u,"perfil");
         bool administrator=Flag(u,"system_admin");
         bool academicCoordinator=S(u,"role")=="catalogo";
-        Clear(menu);menu.Controls.Add(new Label{AutoSize=true,Text="Agenda académica",Font=new Font("Segoe UI Semibold",13,FontStyle.Bold),Margin=new Padding(6,12,3,22)});
+        Clear(menu);menu.Controls.Add(new Label{AutoSize=true,Text=AppName,Font=new Font("Segoe UI Semibold",13,FontStyle.Bold),Margin=new Padding(6,12,3,22)});
         if(administrator){Button("Alumnos",StudentList,true);Button("Personas",People,true);}
         else if(academicCoordinator)Button("Solicitudes de malla",Reviews,true);
         else{Button("Hoy",Today,true);Button("Actividades",Home,true);Button("Calendario",Calendar,true);Button("Horario",Schedule,true);Button("Mi malla",Plan,true);if(Write())Button("Avisos",Inbox,true);}

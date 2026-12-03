@@ -1,6 +1,6 @@
-# Agenda Académica
+# EntreRamos
 
-Agenda para Windows y navegador con clases, actividades, mallas y avisos. El cliente nativo usa WinForms y los dos clientes se conectan a la misma API de Flask, Waitress y SQLite.
+Agenda académica para Windows y navegador con clases, actividades, mallas y avisos. El cliente nativo usa WinForms y los dos clientes se conectan a la misma API de Flask, Waitress y SQLite.
 
 ## Abrir y demostrar
 
@@ -22,7 +22,7 @@ En **Calendario**, selecciona un día para ver las clases semanales y las activi
 | Coordinación académica | Gestiona solicitudes de revisión de mallas. |
 | Administrador | Consulta fichas y mallas de alumnos, controla acceso, revisa motivos y gestiona invitaciones. |
 
-El navegador recupera los avisos vencidos al volver a entrar. En Windows, Academia sigue en el área de notificaciones al cerrar su ventana con una sesión de alumno o docente. **Salir de Academia** finaliza el proceso. En ambos clientes el sonido se activa desde **Avisos**.
+El navegador recupera los avisos vencidos al volver a entrar. En Windows, EntreRamos sigue en el área de notificaciones al cerrar su ventana con una sesión de alumno o docente. **Salir de EntreRamos** finaliza el proceso. En ambos clientes el sonido se activa desde **Avisos**.
 
 - [Guía de instalación, actualización y recuperación](Servidor/Agenda-Academica-Servidor/GUIA_SERVIDOR.md)
 - [Pruebas, fuentes de diseño y resultados](Servidor/Agenda-Academica-Servidor/PRUEBAS.md)

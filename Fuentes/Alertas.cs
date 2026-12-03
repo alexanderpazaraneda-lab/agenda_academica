@@ -22,10 +22,10 @@ public partial class Agenda {
     static DateTime SantiagoNow(){return TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,Santiago).DateTime;}
     void InitializeAlerts(){
         tray.Icon=SystemIcons.Information;
-        tray.Text="Academia · Avisos";
+        tray.Text=AppName+" · Avisos";
         tray.ContextMenuStrip=new ContextMenuStrip();
         tray.ContextMenuStrip.Items.Add("Abrir avisos",null,(s,e)=>OpenFromTray());
-        tray.ContextMenuStrip.Items.Add("Salir de Academia",null,(s,e)=>{exiting=true;Close();});
+        tray.ContextMenuStrip.Items.Add("Salir de "+AppName,null,(s,e)=>{exiting=true;Close();});
         tray.DoubleClick+=(s,e)=>OpenFromTray();
         tray.BalloonTipClicked+=(s,e)=>OpenFromTray();
         FormClosing+=(s,e)=>{
@@ -104,7 +104,7 @@ public partial class Agenda {
         string time=S(item,"local_time").Replace('T',' ');
         if(audible)SystemSounds.Exclamation.Play();
         if(!Visible||WindowState==FormWindowState.Minimized||!ContainsFocus){
-            tray.ShowBalloonTip(6500,"Academia · "+S(item,"type"),title+" · "+time,ToolTipIcon.Info);
+            tray.ShowBalloonTip(6500,AppName+" · "+S(item,"type"),title+" · "+time,ToolTipIcon.Info);
             return;
         }
         DismissAlert();
@@ -136,7 +136,7 @@ public partial class Agenda {
     void RenderInbox(D result){
         Page("Avisos");
         Quiet(Button(audible?"Desactivar sonido":"Activar sonido",()=>{audible=!audible;Inbox();}));
-        LabelText("Con la ventana cerrada, Academia sigue en el área de notificaciones.");
+        LabelText("Con la ventana cerrada, "+AppName+" sigue en el área de notificaciones.");
         notices=Rows(result["items"]);
         if(notices.Count==0){LabelText("Sin avisos.");return;}
         var items=notices;

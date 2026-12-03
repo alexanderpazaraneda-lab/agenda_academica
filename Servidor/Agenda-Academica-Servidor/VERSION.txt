@@ -1,1 +1,1 @@
-Agenda Académica · esquema 6 · fichas de alumnos y avisos persistentes
+EntreRamos · esquema 7 · calendario de clases y avisos con fecha elegida

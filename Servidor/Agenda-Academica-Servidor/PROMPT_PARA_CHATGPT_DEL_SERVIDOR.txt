@@ -1,4 +1,4 @@
-Adjunto Agenda-Academica-Servidor.zip. Ayúdame a instalar Agenda Académica INACAP en mi servidor. Lee README.md, GUIA_SERVIDOR.md, COBERTURA.md y PRUEBAS.md. Primero identifica sistema, arquitectura, Docker/Compose o Python 3.12, dominio, proxy, TLS, servicios existentes, puertos libres, espacio y permisos. Mantén GitHub solo para lectura.
+Adjunto Agenda-Academica-Servidor.zip. Ayúdame a instalar EntreRamos en mi servidor. Lee README.md, GUIA_SERVIDOR.md, COBERTURA.md y PRUEBAS.md. Primero identifica sistema, arquitectura, Docker/Compose o Python 3.12, dominio, proxy, TLS, servicios existentes, puertos libres, espacio y permisos. Mantén GitHub solo para lectura.
 
 Instala en una carpeta nueva. En producción configura PUBLIC_URL, AGENDA_ENV=production y datos persistentes según la guía. Prepara la base con gestionar.py migrar, carga el catálogo con gestionar.py catalogo y crea el encargado con gestionar.py administrador. Introduciré contraseñas directamente en el servidor. No me pidas claves ni la base personal. Puedo compartir versiones, códigos HTTP, resultados agregados de auditoría y logs sin identificadores ni secretos.
 

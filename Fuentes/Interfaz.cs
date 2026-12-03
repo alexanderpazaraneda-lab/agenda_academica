@@ -236,7 +236,7 @@ public partial class Agenda {
             using(var brush=new SolidBrush(i==0?Color.FromArgb(40,125,214):dark?Color.LightSteelBlue:ink))
                 g.FillPolygon(brush,new[]{new Point(left,baseY),new Point(left+11,baseY),new Point(left+20,baseY-h),new Point(left+9,baseY-h)});
         }
-        using(var f=new Font("Segoe UI",15,FontStyle.Bold)) TextRenderer.DrawText(g,"Agenda Académica",f,new Rectangle(0,y+56,identity.Width,40),TextColor,TextFormatFlags.HorizontalCenter);
+        using(var f=new Font("Segoe UI",15,FontStyle.Bold)) TextRenderer.DrawText(g,AppName,f,new Rectangle(0,y+56,identity.Width,40),TextColor,TextFormatFlags.HorizontalCenter);
     }
     void LayoutSurface(){
         if(IsDisposed||ClientSize.Width<100)return;
@@ -273,7 +273,7 @@ public partial class Agenda {
         body.Padding=new Padding(inset,topInset,surfaceGuest?inset:16,compact?10:24);
     }
     void UpdateShellText(){
-        breadcrumb.Text=loadStatus!=""?loadStatus:"Agenda académica   /   "+pageName;
+        breadcrumb.Text=loadStatus!=""?loadStatus:AppName+"   /   "+pageName;
         breadcrumb.AutoEllipsis=true;
         if(session!=null){var u=(D)session["user"];account.Text=S(u,"name")+"   ·   "+profile;}
     }

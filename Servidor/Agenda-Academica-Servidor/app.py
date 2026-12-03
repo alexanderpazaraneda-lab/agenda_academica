@@ -1,4 +1,4 @@
-"""API de Agenda Académica. Un origen, sesiones revocables y datos persistentes."""
+"""API de EntreRamos. Un origen, sesiones revocables y datos persistentes."""
 import hashlib,json,os,secrets,sqlite3,time
 from contextlib import closing
 from urllib.parse import urlsplit

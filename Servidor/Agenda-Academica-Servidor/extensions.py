@@ -23,7 +23,7 @@ def extra(c,op,post,owner,u,b):
                 for item in items:item['reminder']=''
             payload={'format':'agenda-actividades-v2','owner':owner,'activities':items}
             return Response(json.dumps(payload,ensure_ascii=False),mimetype='application/json',headers={'Content-Disposition':'attachment; filename=actividades.json'})
-        lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda Academica Chile//ES']
+        lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EntreRamos//ES']
         for item in items:
             date=datetime.fromisoformat(item['due']).replace(tzinfo=ZoneInfo('America/Santiago')).astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
             title=item['title'].replace('\\','\\\\').replace('\r','').replace('\n','\\n').replace(',','\\,').replace(';','\\;')
