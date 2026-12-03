@@ -1,5 +1,12 @@
-Adjunto Agenda-Academica-Servidor.zip. Ayúdame a instalar EntreRamos en mi servidor. Lee README.md, GUIA_SERVIDOR.md, COBERTURA.md y PRUEBAS.md. Primero identifica sistema, arquitectura, Docker/Compose o Python 3.12, dominio, proxy, TLS, servicios existentes, puertos libres, espacio y permisos. Mantén GitHub solo para lectura.
+Guía breve para entregar EntreRamos a un operador del servidor
 
-Instala en una carpeta nueva. En producción configura PUBLIC_URL, AGENDA_ENV=production y datos persistentes según la guía. Prepara la base con gestionar.py migrar, carga el catálogo con gestionar.py catalogo y crea el encargado con gestionar.py administrador. Introduciré contraseñas directamente en el servidor. No me pidas claves ni la base personal. Puedo compartir versiones, códigos HTTP, resultados agregados de auditoría y logs sin identificadores ni secretos.
+La versión publicada usa Python 3.12 WSGI en Alwaysdata.
+Aplicación: https://alexanderpaz.alwaysdata.net/entreramos/
+Estado: https://alexanderpaz.alwaysdata.net/entreramos/health
+Cliente Windows: https://github.com/richardfloresb13-commits/agenda_academica/releases/tag/windows-2026.12.03
 
-Detente y solicita confirmación antes de sobrescribir archivos o bases, cambiar servicios o proxy existentes, reasignar puertos o revertir datos. Verifica HTTPS, /health, cookies, sesión, navegación, persistencia tras reiniciar y restauración sobre un destino vacío. Explica las limitaciones de cobertura y los flujos pendientes antes de habilitar producción. Las cuentas demo y su respaldo van por separado y se usan solo en un entorno de ensayo.
+Para instalar en otro servidor, usa Agenda-Academica-Servidor.zip y sigue GUIA_SERVIDOR.md. Crea un sitio y directorio propios para EntreRamos. Configura PUBLIC_URL en HTTPS, AGENDA_ENV=production y AGENDA_DB con una ruta persistente fuera del directorio del código. Inicializa el esquema con gestionar.py migrar, carga el catálogo con gestionar.py catalogo y crea el primer administrador con gestionar.py administrador.
+
+Para actualizar el sitio existente, genera un respaldo de su SQLite, conserva la versión anterior del código y sigue la sección de respaldo y actualización de la guía. Comprueba HTTPS, /health, inicio de sesión y lectura de una actividad desde Windows y navegador. Entrega las credenciales por separado. Usa las bases de ensayo únicamente en un entorno local o de pruebas.
+
+README.md documenta las rutas de la API y su arranque local. PRUEBAS.md conserva las verificaciones de la publicación. COBERTURA.md identifica las mallas y ofertas incorporadas.

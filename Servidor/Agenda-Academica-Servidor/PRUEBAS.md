@@ -1,10 +1,21 @@
-# Verificación local
+# Pruebas de EntreRamos
 
-## Procedencia y adaptación
+## Entrega publicada el 3 de diciembre de 2026
 
-Agenda vive en `C:/Users/richa/Desktop/Academia-Windows/`. El arranque real de la API es `python gestionar.py servir` y el del cliente es `Academia.exe`. Se revisaron las migraciones, las pruebas y las semillas de Agenda y el contrato y matriz de permisos de la copia local de SEFEL, rama `feature/agenda-simplificada`, revisión `70de8906037d14d5112b69387b07961bac3c25d8`. Se tomó como referencia su bloqueo autorizado, sus pruebas de roles, el control optimista y la verificación de respaldos. En Agenda se reutilizaron las transacciones SQLite, las revisiones de actividad y la revocación de sesiones. El bloqueo académico queda vigente hasta que Administración lo cambie.
+| Comprobación | Resultado observado |
+|---|---|
+| Publicación | La página de inicio, el formulario de acceso, los recursos estáticos y `/entreramos/health` respondieron por HTTPS. La subruta redirigió HTTP a HTTPS. |
+| Cuenta y permisos | Se inició sesión con una cuenta administrativa y otra de estudiante. La cuenta de estudiante recibió 403 al solicitar la lista administrativa. Una ruta inexistente devolvió 404. |
+| Datos compartidos | El cliente Windows leyó una actividad que había sido creada desde la web. Una sesión web independiente leyó después la edición guardada desde Windows. |
+| Agenda de presentación | Durante la prueba se cargaron 23 ramos, se agregaron tres clases semanales y se guardó una actividad con aviso. |
+| Descarga | Se descargaron el ZIP público y `Academia.exe` de la rama principal de GitHub. Ambos incluían el mismo ejecutable probado, que arrancó con la URL de Alwaysdata sin archivos de configuración anexos. |
+| API local | Pasaron las 22 pruebas de `test_servidor` con base temporal. |
 
-## Recorridos observados
+Para repetir la comprobación, consulta [el estado de la API publicada](https://alexanderpaz.alwaysdata.net/entreramos/health) y [descarga el ZIP de Windows](https://github.com/richardfloresb13-commits/agenda_academica/releases/tag/windows-2026.12.03). Guarda una actividad desde un cliente, cierra su sesión y entra desde el otro con la misma cuenta. Comprueba el título, el ramo y la fecha guardada.
+
+Para ejecutar las pruebas automatizadas, activa el entorno virtual en esta carpeta y ejecuta `python -m unittest -v test_servidor`. La suite crea sus propios datos de ensayo.
+
+## Recorridos de ensayo local
 
 | Recorrido | Resultado |
 |---|---|
@@ -22,15 +33,15 @@ Agenda vive en `C:/Users/richa/Desktop/Academia-Windows/`. El arranque real de l
 
 La [cobertura](COBERTURA.md) enlaza las publicaciones institucionales y describe la carga parcial de Enfermería. Se usaron los planes institucionales publicados para cada carrera. El alcance de sede o modalidad depende de lo indicado por esa publicación.
 
-Capturas sintéticas en [malla móvil](../../docs/malla-360.png), [ficha móvil](../../docs/ficha-360.png), [alumnos en escritorio](../../docs/alumnos-escritorio.png) y [aviso](../../docs/aviso-360.png).
+Capturas del ensayo. [Malla móvil](https://github.com/richardfloresb13-commits/agenda_academica/blob/main/docs/malla-360.png) · [Ficha móvil](https://github.com/richardfloresb13-commits/agenda_academica/blob/main/docs/ficha-360.png) · [Alumnos en escritorio](https://github.com/richardfloresb13-commits/agenda_academica/blob/main/docs/alumnos-escritorio.png) · [Aviso](https://github.com/richardfloresb13-commits/agenda_academica/blob/main/docs/aviso-360.png)
 
 ## Arranque y cliente nativo
 
-Se extrajo el ZIP en una carpeta vacía. Se creó un entorno virtual con Python 3.12.16 y se instalaron las dependencias de requirements.txt. Desde la API extraída se ejecutaron migrar, catalogo, demo, auditar y servir. Pasaron 18 pruebas automatizadas. La comprobación HTTP verificó salud, ingreso, malla de alumno y lista administrativa.
+Se extrajo el ZIP en una carpeta vacía. Se creó un entorno virtual con Python 3.12.16 y se instalaron las dependencias de `requirements.txt`. Desde la API extraída se ejecutaron `migrar`, `catalogo`, `demo`, `auditar` y `servir`. La comprobación HTTP verificó salud, ingreso, malla de alumno y lista administrativa.
 
 Se compiló Academia.exe con el compilador de .NET Framework y se probó el ejecutable de la distribución. Windows confirmó el evento de notificación con la ventana oculta usando el reloj controlado del ensayo. Se comprobó el control de activación de sonido. La audibilidad depende del equipo y el canal de Windows.
 
-La restauración se verificó en una copia local. Quedan por verificar el proxy HTTPS, Docker y la operación en el servidor del compañero.
+La restauración se verificó en una copia local. Para el sitio publicado se verificó la configuración Python WSGI de Alwaysdata. La guía describe Docker como opción de instalación independiente.
 
 ## Transiciones de acceso
 
@@ -42,7 +53,7 @@ En Chrome se probaron 360, 760 y 1.366 píxeles de ancho, teclado, historial atr
 
 Con un servidor de ensayo que agregó 1,05 segundos a cada lectura, se comprobó que el clic de inicio devolvió el control en 22 ms y dos cambios seguidos de pantalla en 2 ms. La última sección elegida permaneció visible aunque llegara después la respuesta de otra sección. El indicador de carga conservó su posición en el encabezado. Se probó la tarjeta de aviso dentro de Academia y su cierre, con una sola ventana nativa. También se verificó en Chrome que un sondeo de avisos sin cambios mantenga los elementos del panel.
 
-[Acceso y contorno](../../docs/inicio-windows.png) · [Pantalla Hoy](../../docs/hoy-escritorio.png)
+[Acceso y contorno](https://github.com/richardfloresb13-commits/agenda_academica/blob/main/docs/inicio-windows.png) · [Pantalla Hoy](https://github.com/richardfloresb13-commits/agenda_academica/blob/main/docs/hoy-escritorio.png)
 
 ## Regresión al abrir el calendario
 
@@ -54,7 +65,7 @@ Al quedar lista la nueva sección, una línea azul bajo el título se dibuja en 
 
 ## Horarios de ejemplo
 
-La carga de horarios agregó 41 clases a los seis alumnos de demo, con un bloque por ramo del semestre y sin cruces. Una segunda ejecución agregó cero. Se comprobó que el tutor recibe el horario de la agenda compartida y que el docente conserva su clase previa. En `Academia.exe`, la cuenta de Nicolás mostró sus seis clases de Enfermería. Pasaron las 19 pruebas de servidor, incluida la conservación de una clase editada al volver a cargar horarios.
+La carga de horarios agregó 41 clases a los seis alumnos de ensayo, con un bloque por ramo del semestre y sin cruces. Una segunda ejecución agregó cero. Se comprobó que el tutor recibe el horario de la agenda compartida, que el docente conserva su clase previa y que el cliente Windows muestra las seis clases de Enfermería de la cuenta ensayada. La prueba de servidor comprobó que volver a cargar horarios conserva una clase editada.
 
 ## Tema claro de Windows
 
@@ -66,7 +77,7 @@ Se agregó una clase de sábado desde Horario en una copia de ensayo. La clase a
 
 ## Bloqueo de acceso y RUT
 
-Pasaron 21 pruebas de servidor. Se comprobaron el reinicio del contador tras un acceso válido, el bloqueo de 15 minutos tras cinco fallos, el vencimiento exacto, la revocación de sesiones y la reactivación anticipada por Administración. La cuenta administradora inició sesión por RUT y pudo reactivar a un estudiante. El bloqueo automático también se comprobó con una cuenta docente.
+Se comprobaron el reinicio del contador tras un acceso válido, el bloqueo de 15 minutos tras cinco fallos, el vencimiento, la revocación de sesiones y la reactivación anticipada por Administración. La cuenta administradora inició sesión por RUT y pudo reactivar a un estudiante. El bloqueo automático también se comprobó con una cuenta docente.
 
 En la copia local se verificó el inicio con RUT y contraseña de las diez cuentas, incluidos los RUT con puntos. La actualización de identificadores conservó los permisos, las contraseñas y las agendas existentes.
 

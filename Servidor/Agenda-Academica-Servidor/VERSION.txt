@@ -1,1 +1,4 @@
-EntreRamos · esquema 7 · calendario de clases y avisos con fecha elegida
+EntreRamos · entrega del 3 de diciembre de 2026
+API Python 3.12 · Flask · SQLite, esquema 7
+Producción · Alwaysdata Python WSGI · /entreramos
+Windows · GitHub Releases · windows-2026.12.03

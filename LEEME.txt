@@ -1,15 +1,17 @@
 ENTRERAMOS PARA WINDOWS
 
-1. Extrae el ZIP completo y abre Academia.exe en Windows con .NET Framework 4.8.
-2. El ejecutable de GitHub viene configurado para https://alexanderpaz.alwaysdata.net/entreramos. Usa Servidor si necesitas cambiar o restablecer esa dirección. Si usas una compilación de desarrollo, la dirección inicial es http://127.0.0.1:8765.
-3. En Iniciar sesión, ingresa con tu RUT y contraseña. Para empezar desde cero usa Crear cuenta de estudiante. En Mi plan, elige institución y carrera. Guarda la selección para cargar todos los ramos disponibles.
-4. La ventana usa controles nativos de Windows. El clic derecho en un campo permite las operaciones de edición de texto de Windows.
-5. Se guarda solo la dirección de conexión en el perfil local de Windows. Los datos académicos se guardan en la base de la API. Se necesita conexión al servidor para operar.
+1. Extrae el ZIP de GitHub y abre Academia.exe en Windows con .NET Framework 4.8.
+2. Inicia sesión con tu RUT y contraseña. El ejecutable viene conectado a Alwaysdata. Si necesitas crear una cuenta, solicita una invitación a Administración. El registro queda pendiente hasta que Administración lo active.
+3. En Mi malla, elige institución, carrera y plan. Guarda la selección para cargar los ramos disponibles. Usa Horario para programar clases semanales y Calendario para verlas junto con las fechas que tienen actividades.
+4. En Nueva actividad, elige el ramo, la entrega y, si quieres un aviso, la fecha y hora del recordatorio. En Avisos puedes activar el sonido.
+
+La misma cuenta funciona en Windows y en el navegador. Los cambios se guardan en Alwaysdata y se pueden consultar desde otro equipo con internet.
+https://alexanderpaz.alwaysdata.net/entreramos/
+En la opción Servidor de Windows puedes revisar o cambiar la dirección de conexión.
 
 PARA QUIEN ADMINISTRA EL SERVIDOR
-Servidor/Agenda-Academica-Servidor.zip contiene la API y su GUIA_SERVIDOR.md. Extrae ese paquete en el servidor y sigue la guía para iniciar el servicio con HTTPS. Academia.exe se ejecuta en los computadores Windows de los usuarios.
-Servidor/Catalogo.sqlite3 es una base inicial sin usuarios ni sesiones. Para una instalación nueva, apunta AGENDA_DB a una ruta inexistente y ejecuta python gestionar.py restaurar RUTA/Catalogo.sqlite3 desde el entorno de la API. Crea la cuenta administrativa con python gestionar.py administrador. En una instalación existente, respalda primero y usa migrar y catalogo. Conserva tu base actual.
-Fuentes/ incluye el código del cliente y el script Compilar.ps1 para reconstruir el EXE. Usa -Publicado para replicar la configuración del ejecutable de GitHub. Las credenciales se entregan por separado.
+Servidor/Agenda-Academica-Servidor.zip contiene la API y la guía de instalación, actualización y respaldo. Consulta GUIA_SERVIDOR.md dentro del paquete. Servidor/Catalogo.sqlite3 contiene el catálogo para una instalación nueva. Las credenciales se entregan por separado.
+Compila el cliente desde PowerShell con .\Fuentes\Compilar.ps1. Usa -Publicado para incluir la dirección de Alwaysdata.
 
 Las alertas se disparan a la hora programada en Santiago. EntreRamos queda en el área de notificaciones al cerrar la ventana con sesión de estudiante o docente. Para detenerla usa Salir de EntreRamos desde su icono.
 
