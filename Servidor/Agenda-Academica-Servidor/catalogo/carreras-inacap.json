@@ -1,0 +1,793 @@
+[
+  {
+    "name": "Administración Pública",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/administracion-publica-online",
+    "labels": [
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/TECNICO-EN-ADMINISTRACION-PUBLICA-FTAP-FTAP-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Administración de Empresas",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/administracion-de-empresas",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/ADMINISTRACION-DE-EMPRESAS-FAE-FAE0-4-IAD-IAD-2.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Administración de Empresas",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/administracion-de-empresas-online",
+    "labels": [
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "http://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/ADMINISTRACION-DE-EMPRESAS-ONLINE-FEO-FAEO-1-IAO-IAO-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Comercio Exterior",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/comercio-exterior-online",
+    "labels": [
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/COMERCIO-EXTERIOR-ONLINE-FO1-F011-1-OCX-OCX-1.pdf"
+    ]
+  },
+  {
+    "name": "Comercio Exterior",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/comercio-exterior",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/COMERCIO-EXTERIOR-F11-F11-8-ICE-ICE-2.pdf"
+    ]
+  },
+  {
+    "name": "Contabilidad General",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/contabilidad-general",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/CONTABILIDAD-F47-F470-6-CP-CPO-1.pdf"
+    ]
+  },
+  {
+    "name": "Contador Público",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/contador-publico",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/CONTADOR-PUBLICO-CP-CP0-1.pdf"
+    ]
+  },
+  {
+    "name": "Ingeniería en Administración de Empresas",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/ingenieria-en-administracion-de-empresas",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/ADMINISTRACION-DE-EMPRESAS-FAE-FAE0-4-IAD-IAD-2.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Administración de Empresas",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/ingenieria-en-administracion-de-empresas-online",
+    "labels": [
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/ADMINISTRACION-DE-EMPRESAS-ONLINE-FEO-FAEO-1-IAO-IAO-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Comercio Exterior",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/ingenieria-en-comercio-exterior-online",
+    "labels": [
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "http://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/COMERCIO-EXTERIOR-ONLINE-FO1-F011-1-OCX-OCX-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Comercio Exterior",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/ingenieria-en-comercio-exterior",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/COMERCIO-EXTERIOR-F11-F11-8-ICE-ICE-2.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Administración Pública",
+    "url": "https://portal.inacap.cl/carreras/area-administracion/tecnico-en-administracion-publica-online",
+    "labels": [
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/TECNICO-EN-ADMINISTRACION-PUBLICA-FTAP-FTAP-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Administración Pública",
+    "url": "https://portal.inacap.cl/carreras/areas-administracion/tecnico-en-administracion-publica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/ADMINISTRACION/TECNICO-EN-ADMINISTRACION-PUBLICA-FTAP-FTAP-1-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Administración Gastronómica",
+    "url": "https://portal.inacap.cl/carreras/area-gastronomia/administracion-gastronomica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/GASTRONOMIA/GASTRONOMIA-FGA-FGA-1-AGA-AGA-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Gastronomía",
+    "url": "https://portal.inacap.cl/carreras/area-gastronomia/gastronomia",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/GASTRONOMIA/GASTRONOMIA-FGA-FGA-1-AGA-AGA-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Informática Biomédica",
+    "url": "https://portal.inacap.cl/carreras/area-tecnologias-informacion-y-ciberseguridad/informatica-biomedica-presencial",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "http://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/SALUD/INFORMATICA-BIOMEDICA-IBM-IBM-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Enfermería",
+    "url": "https://portal.inacap.cl/carreras/area-salud/tecnico-en-enfermeria",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/SALUD/TECNICO-EN-ENFERMERIA-F48-F480-7.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Farmacia",
+    "url": "https://portal.inacap.cl/carreras/area-salud/tecnico-en-farmacia",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/SALUD/TECNICO-EN-FARMACIA-FL9-FL90-5.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Odontología",
+    "url": "https://portal.inacap.cl/carreras/area-salud/tecnico-en-odontologia",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/SALUD/TECNICO-EN-ODONTOLOGIA-FTO-FTO-1.pdf"
+    ]
+  },
+  {
+    "name": "Gestión Turística",
+    "url": "https://portal.inacap.cl/carreras/area-turismo-y-hospitalidad/gestion-turistica",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/TURISMO-Y-HOSPITALIDAD/TURISMO-FGT-FGT-1-1GT-1GT-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Hotelería y Servicios",
+    "url": "https://portal.inacap.cl/carreras/area-turismo-y-hospitalidad/hoteleria-y-servicios",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/TURISMO-Y-HOSPITALIDAD/HOTELERIA-Y-SERVICIO-FHS-FHSO-2.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Gestión Turística",
+    "url": "https://portal.inacap.cl/carreras/area-turismo-y-hospitalidad/ingenieria-en-gestion-turistica",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/ADMINISTRACION-Y-SERVICIOS/TURISMO-Y-HOSPITALIDAD/TURISMO-FGT-FGT-1-1GT-1GT-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería Agrícola",
+    "url": "https://portal.inacap.cl/carreras/area-agroindustria-y-medioambiente/ingenieria-agricola",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/AGROINDUSTRIA-Y-MEDIOAMBIENTE/AGRICOLA-FEA-FTEA-02-88-885-4.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Medioambiente y Sustentabilidad",
+    "url": "https://portal.inacap.cl/carreras/area-agroindustria-y-medioambiente/ingenieria-en-medio-ambiente-y-sustentabilidad",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/AGROINDUSTRIA-Y-MEDIOAMBIENTE/MEDIO-AMBIENTE-FMA-FTMA-1-IMA-IMA-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Tecnología en Análisis Químico",
+    "url": "https://portal.inacap.cl/carreras/area-agroindustria-y-medioambiente/tecnico-en-analisis-quimico",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/AGROINDUSTRIA-Y-MEDIOAMBIENTE/TECNICO-EN-ANALISIS-QUIMICO-FF7-FF70-11.pdf"
+    ]
+  },
+  {
+    "name": "Técnico Agrícola",
+    "url": "https://portal.inacap.cl/carreras/area-agroindustria-y-medioambiente/tecnico-agricola",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/AGROINDUSTRIA-Y-MEDIOAMBIENTE/AGRICOLA-FEA-FTEA-02-88-885-4.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Medioambiente y Sustentabilidad",
+    "url": "https://portal.inacap.cl/carreras/area-agroindustria-y-medioambiente/tecnico-en-medioambiente-y-sustentabilidad",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/AGROINDUSTRIA-Y-MEDIOAMBIENTE/MEDIO-AMBIENTE-FMA-FTMA-1-IMA-IMA-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Construcción Civil",
+    "url": "https://portal.inacap.cl/carreras/area-construccion/construccion-civil",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/CONSTRUCCION/CONSTRUCCION-FTC-FTCO-3-CC-CC0-6.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Geomensura y Geomática",
+    "url": "https://portal.inacap.cl/carreras/area-construccion/ingenieria-en-geomensura-y-geomatica",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/CONSTRUCCION/TOPOGRAFIA-FTG-FTGO-1-GG-IGG-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Construcción",
+    "url": "https://portal.inacap.cl/carreras/area-construccion/tecnico-en-construccion",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/CONSTRUCCION/CONSTRUCCION-FTC-FTCO-3-CC-CC0-6.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Topografía y Geomática",
+    "url": "https://portal.inacap.cl/carreras/area-construccion/tecnico-en-topografia-y-geomatica",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/CONSTRUCCION/TOPOGRAFIA-FTG-FTGO-1-GG-IGG-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería Eléctrica",
+    "url": "https://portal.inacap.cl/carreras/area-informatica-ciberseguridad-y-telecomunicaciones/ingenieria-electrica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/ELECTRICIDAD-ELECTRONICA-Y-TELECOMUNICACIONES/ELECTRICIDAD-EI-FTEI-1-IEL-IEL-2.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Climatización y Refrigeración",
+    "url": "https://portal.inacap.cl/carreras/area-energia/ingenieria-en-climatizacion-y-refrigeracion",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/CLIMATIZACION-Y-REFRIGERACION-FRT-FTCR-ICR-ICR-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Energía",
+    "url": "https://portal.inacap.cl/carreras/area-energia/ingenieria-en-energia",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/ENERGIA-RENOVABLE-FER-FTER-1-IEN-IEN-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Climatización y Refrigeración",
+    "url": "https://portal.inacap.cl/carreras/area-energia/tecnico-en-climatizacion-y-refrigeracion",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/CLIMATIZACION-Y-REFRIGERACION-FRT-FTCR-ICR-ICR-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Electricidad Industrial",
+    "url": "https://portal.inacap.cl/es/carreras/area-electricidad-electronica-y-telecomunicaciones/electricidad-industrial",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [],
+    "pendiente": "Ficha no disponible"
+  },
+  {
+    "name": "Técnico en Energías Renovables",
+    "url": "https://portal.inacap.cl/carreras/area-energia/tecnico-en-energias-renovables",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/INFRAESTRUCTURA-Y-ENERGIA/ENERGIA-RENOVABLE-FER-FTER-1-IEN-IEN-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Logística",
+    "url": "https://portal.inacap.cl/carreras/area-logistica/ingenieria-en-logistica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/LOGISTICA/LOGISTICA-FTL-FTLO-2-IL-ILO-2.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Logística",
+    "url": "https://portal.inacap.cl/carreras/area-logistica/tecnico-en-logistica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/LOGISTICA/LOGISTICA-FTL-FTLO-2-IL-ILO-2.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Mantenimiento Industrial",
+    "url": "https://portal.inacap.cl/carreras/area-mecanica/ingenieria-en-mantenimiento-industrial",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MECANICA/MANTENIMIENTO-INDUSTRIAL-FMI-FMMI-1-IMI-IMI-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Maquinaria Pesada y Vehículos Automotrices",
+    "url": "https://portal.inacap.cl/carreras/area-mecanica/ingenieria-en-maquinaria-pesada-y-vehiculos-automotrices",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MECANICA/MAQUINARIA-PESADA-FN4-FN40-4-02-020-4.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Mecatrónica",
+    "url": "https://portal.inacap.cl/carreras/area-mecanica/ingenieria-en-mecatronica",
+    "labels": [
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MECANICA/MECATRONICA-IMC-ITMC-1-IMC-IMC-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Mecánica y Electromovilidad Automotriz",
+    "url": "https://portal.inacap.cl/carreras/area-mecanica/ingenieria-en-mecanica-y-electromovilidad-automotriz",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MECANICA/MECANICA-FME-FME1-1-MI-MI1-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Mecánica Automotriz en Maquinaria Pesada",
+    "url": "https://portal.inacap.cl/carreras/area-mecanica/mecanica-automotriz-en-maquinaria-pesada",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MECANICA/MAQUINARIA-PESADA-FN4-FN40-4-02-020-4.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Mantenimiento Industrial",
+    "url": "https://portal.inacap.cl/carreras/area-mecanica/mantenimiento-industrial",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MECANICA/MANTENIMIENTO-INDUSTRIAL-FMI-FMMI-1-IMI-IMI-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Mecatrónica",
+    "url": "https://portal.inacap.cl/carreras/area-mecanica/tecnico-mecatronica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MECANICA/MECATRONICA-IMC-ITMC-1-IMC-IMC-1.pdf"
+    ]
+  },
+  {
+    "name": "Técnico en Mecánica y Electromovilidad Automotriz",
+    "url": "https://portal.inacap.cl/carreras/area-mecanica/tecnico-en-mecanica-y-electromovilidad-automotriz",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MECANICA/MECANICA-FME-FME1-1-MI-MI1-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Mantenimiento de Plantas Mineras",
+    "url": "https://portal.inacap.cl/carreras/area-mineria/ingenieria-en-mantenimiento-de-plantas-mineras",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MINERIA/MANTENIMIENTO-PLANTAS-MINERAS-FMP-FMMP-1-IMP-IMP-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Metalurgia",
+    "url": "https://portal.inacap.cl/carreras/area-mineria/ingenieria-en-metalurgia",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MINERIA/METALURGIA-FMX-FTMX-3-R5-R50-4.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Minas",
+    "url": "https://portal.inacap.cl/carreras/area-mineria/ingenieria-en-minas",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MINERIA/MINERIA-TMI-TMI0-4-50-503-5-2026.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Mantenimiento de Plantas Mineras",
+    "url": "https://portal.inacap.cl/carreras/area-mineria/tecnico-en-mantenimiento-de-plantas-mineras",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MINERIA/MANTENIMIENTO-PLANTAS-MINERAS-FMP-FMMP-1-IMP-IMP-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Metalurgia Extractiva",
+    "url": "https://portal.inacap.cl/carreras/area-mineria/tecnico-en-metalurgia-extractiva",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MINERIA/METALURGIA-FMX-FTMX-3-R5-R50-4.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Minería",
+    "url": "https://portal.inacap.cl/carreras/area-mineria/tecnico-en-mineria",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MINERIA/MINERIA-TMI-TMI0-4-50-503-5-2026.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Técnico en Prevención de Riesgos y Gestión de Emergencias",
+    "url": "https://portal.inacap.cl/carreras/area-mineria/tecnico-en-prevencion-de-riesgos-y-gestion-de-emergencias",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/MANTENIMIENTO-Y-LOGISTICA/MINERIA/TECNICO-EN-PREVENCION-DE-RIESGOS-Y-GESTION-DE-EMERGENCIAS-FRE-FPRE-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Electrónica",
+    "url": "https://portal.inacap.cl/carreras/area-electricidad-electronica-y-telecomunicaciones/electronica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [],
+    "pendiente": "Ficha no disponible"
+  },
+  {
+    "name": "Ingeniería en Automatización y Robótica",
+    "url": "https://portal.inacap.cl/carreras/area-automatizacion-y-robotica/ingenieria-en-automatizacion-y-robotica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [],
+    "pendiente": "Ficha no disponible"
+  },
+  {
+    "name": "Ingeniería en Electrónica y Sistemas Inteligentes",
+    "url": "https://portal.inacap.cl/es/carreras/area-electricidad-electronica-y-telecomunicaciones/ingenieria-electronica-y-sistemas-inteligentes",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [],
+    "pendiente": "Ficha no disponible"
+  },
+  {
+    "name": "Técnico en Automatización y Robótica",
+    "url": "https://portal.inacap.cl/carreras/area-automatizacion-y-robotica/tecnico-en-automatizacion-y-robotica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [],
+    "pendiente": "Ficha no disponible"
+  },
+  {
+    "name": "Animación Digital y Videojuegos",
+    "url": "https://portal.inacap.cl/carreras/area-diseno-e-industria-digital/animacion-digital-y-videojuegos",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/DISENO/ANIMACION-DIGITAL-Y-VIDEOJUEGOS-FDV-FADV-1-VDP-VDP-1.pdf"
+    ]
+  },
+  {
+    "name": "Diseño Digital Profesional",
+    "url": "https://portal.inacap.cl/carreras/area-diseno-e-industria-digital/diseno-digital-profesional",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/DISENO/DISENO-DIGITAL-FDW-FDDW-1-DDP-DDP-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Diseño Digital y Web",
+    "url": "https://portal.inacap.cl/carreras/area-diseno-e-industria-digital/diseno-digital-y-web",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/DISENO/DISENO-DIGITAL-FDW-FDDW-1-DDP-DDP-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Diseño de Moda Profesional",
+    "url": "https://portal.inacap.cl/carreras/area-diseno-e-industria-digital/diseno-de-moda-profesional",
+    "labels": [
+      "Diurna",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/DISENO/PRODUCCION-DE-MODA-PMT-PMT-1-DMT-DMT-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Producción de Moda y Tecnología",
+    "url": "https://portal.inacap.cl/carreras/area-diseno-e-industria-digital/produccion-de-moda-y-tecnologia",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/DISENO/PRODUCCION-DE-MODA-PMT-PMT-1-DMT-DMT-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Analista Programador",
+    "url": "https://portal.inacap.cl/carreras/area-tecnologias-informacion-y-ciberseguridad/analista-programador",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/informatica-ciberseguridad-y-telecomunicaciones/ANALISTA-PROGRAMADOR-E-INGENIERIAS-FB5-FB50-1-IEC-IEC-1-IEI-IEI-2-4.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Ciberseguridad",
+    "url": "https://portal.inacap.cl/carreras/area-tecnologias-informacion-y-ciberseguridad/ingenieria-en-ciberseguridad",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/informatica-ciberseguridad-y-telecomunicaciones/ANALISTA-PROGRAMADOR-E-INGENIERIAS-FB5-FB50-1-IEC-IEC-1-IEI-IEI-2-4.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision"
+    ]
+  },
+  {
+    "name": "Ingeniería en Informática",
+    "url": "https://portal.inacap.cl/carreras/area-tecnologias-informacion-y-ciberseguridad/ingenieria-en-informatica",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [],
+    "pendiente": "Ficha no disponible"
+  },
+  {
+    "name": "Ingeniería en Telecomunicaciones y Servicios Digitales",
+    "url": "https://portal.inacap.cl/carreras/area-informatica-ciberseguridad-y-telecomunicaciones/ingenieria-en-telecomunicaciones-y-servicios-digitales",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [
+      "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/ELECTRICIDAD-ELECTRONICA-Y-TELECOMUNICACIONES/TELECOMUNICACIONES-FSD-FTSD-1-ISD-ISD-1.pdf?utm_source=carrera&utm_medium=pdf&utm_campaign=Admision&_gl=1*1kizkgm*_gcl_au*MTU3NjgyMzk0MS4xNzg4NzgzNzgxLjE5NjY3NDU4NDguMTc5MDc2OTIwMS4xNzkwNzcxODAzLjE5NjgyMTE0NDguMTc5MDcwNTk3Ny4xNzkwNzcxODAz*_ga*Nzg0MzIxOTE2LjE3NDE3ODYwODU.*_ga_18XGJ5W7HM*czE3OTA3Njg2MDAkbzE0NiRnMSR0MTc5MDc3MTgwMyRqNDEkbDAkaDE5OTQ4MzI2MTA.*_ga_W2S6S5E0W5*czE3OTA3Njg2MDAkbzE0OSRnMSR0MTc5MDc3MTkwNyRqNDYkbDAkaDA."
+    ]
+  },
+  {
+    "name": "Técnico en Telecomunicaciones y Servicios Digitales",
+    "url": "https://portal.inacap.cl/es/carreras/area-electricidad-electronica-y-telecomunicaciones/tecnico-en-telecomunicaciones-y-servicios-digitales",
+    "labels": [
+      "Diurna",
+      "Vespertina",
+      "Instituto Profesional"
+    ],
+    "mallas": [],
+    "pendiente": "Ficha no disponible"
+  }
+]

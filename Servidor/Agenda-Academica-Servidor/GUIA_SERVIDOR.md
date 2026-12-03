@@ -1,0 +1,39 @@
+# Instalación y operación
+
+Confirma sistema operativo, CPU, Python 3.12 o Docker con Compose, espacio, permisos, dominio, TLS, proxy y puerto libre. El servicio usa un único archivo SQLite con WAL en disco local persistente. Permite un archivo externo mediante AGENDA_DB. No se ha implementado un adaptador PostgreSQL/MariaDB. Usa una única instancia del servicio con esta configuración.
+
+## Docker, instalación limpia
+Copia .env.example a .env e indica el origen HTTPS y el puerto local del proxy. Desde la carpeta extraída:
+~~~
+docker compose build
+docker compose run --rm agenda python gestionar.py migrar
+docker compose run --rm agenda python gestionar.py catalogo
+docker compose run --rm agenda python gestionar.py administrador
+docker compose up -d
+docker compose ps
+~~~
+El volumen agenda_datos permanece en las actualizaciones. Evita eliminarlo. No inicialices cuentas de demostración en producción. El administrador local gestiona invitaciones, cuentas y perfiles. La migración al esquema 4 conserva cuentas existentes. El comando administrador crea una cuenta nueva con privilegios explícitos. El operador autorizado puede crear estudiantes con python gestionar.py matricular. Debe verificar la matrícula fuera del sistema e ingresar su referencia. El DV por sí solo no verifica matrícula.
+
+## Sin Docker
+Usa los comandos del README con un entorno virtual. Para producción establece AGENDA_ENV=production, PUBLIC_URL con el origen HTTPS definitivo, AGENDA_DB con ruta absoluta en disco persistente, BIND=127.0.0.1 y PORT con el puerto interno. Ejecuta migrar y catalogo, crea un administrador y configura el supervisor del sistema para lanzar el Python del entorno con gestionar.py servir, desde la carpeta del código, bajo una cuenta de servicio con permisos sobre los datos. Waitress sirve las peticiones. El puerto y el origen se ajustan al arrancar.
+
+## Proxy
+Ejemplo Caddyfile (reemplaza dominio y puerto):
+~~~
+agenda.example.org {
+    reverse_proxy 127.0.0.1:8765
+}
+~~~
+El proxy conserva Host. La aplicación valida el host y los POST con cabecera de aplicación y Origin contra PUBLIC_URL. Usa HTTPS hasta el proxy y mantiene el servicio interno en loopback. No requiere confiar en X-Forwarded-For. El límite de intentos agrupa por la IP que ve el servidor; tras un proxy puede agrupar alumnos. Verifica esa política antes de exponer el servicio. El flujo SMTP de recuperación no está implementado.
+
+## Respaldo y actualización
+1. Conserva versión de código y respaldo con `python gestionar.py respaldo archivo-nuevo.sqlite3`. En Docker indica una ruta bajo /datos y extrae el archivo con docker compose cp.
+2. Ensaya la actualización en un directorio o volumen separado. Detén el servicio durante la migración, inicia la nueva versión y ejecuta migrar una vez y luego catalogo. Comprueba /health, acceso y una actividad antes de habilitar tráfico.
+3. La restauración exige un destino inexistente. Configura AGENDA_DB con una ruta nueva, ejecuta `python gestionar.py restaurar respaldo.sqlite3`, luego `python gestionar.py auditar`. Cambia el servicio al archivo restaurado tras verificar su contenido.
+4. Al revertir una migración incompatible, vuelve al código previo y a la base respaldada correspondiente. Las escrituras posteriores al respaldo no estarán en esa copia. Conserva la base actual y pide confirmación al operador antes del cambio.
+
+Para migrar V3, respalda su base y usa restaurar en el destino nuevo. Los usuarios previos conservan su acceso por correo y el hash PBKDF2 anterior. Las cuentas nuevas usan Argon2id. La asignación de matrículas y equivalencias históricas requiere revisión. No importes cuentas ni permisos desde JSON del navegador.
+
+
+
+

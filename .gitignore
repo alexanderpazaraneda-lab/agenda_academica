@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+privado/
+USUARIOS_DEMO.txt
+*.db
+*.sqlite*
+!/Servidor/Catalogo.sqlite3
+*.log
+*.pem
+*.key

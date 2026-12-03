@@ -1,0 +1,21 @@
+services:
+  agenda:
+    build: .
+    environment:
+      AGENDA_ENV: production
+      PUBLIC_URL: ${PUBLIC_URL:?Configura PUBLIC_URL}
+      PORT: 8765
+      BIND: 0.0.0.0
+      AGENDA_DB: /datos/agenda.sqlite3
+    volumes:
+      - agenda_datos:/datos
+    ports:
+      - "127.0.0.1:${PUERTO_LOCAL:-8765}:8765"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request,os,urllib.parse;req=urllib.request.Request('http://127.0.0.1:8765/health',headers={'Host':urllib.parse.urlsplit(os.environ['PUBLIC_URL']).netloc});urllib.request.urlopen(req,timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  agenda_datos:

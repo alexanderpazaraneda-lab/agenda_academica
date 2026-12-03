@@ -1,0 +1,12 @@
+ACADEMIA PARA WINDOWS
+
+1. Extrae el ZIP completo y abre Academia.exe en Windows con .NET Framework 4.8.
+2. En Servidor, introduce el origen HTTPS de tu API (por ejemplo, https://academia.ejemplo.cl) y pulsa Probar y guardar. La aplicación prueba /health. Para una prueba local admite http://127.0.0.1:8765.
+3. En Inicio, selecciona tu perfil e ingresa. Para empezar desde cero usa Crear cuenta de estudiante. Elige institución, carrera y plan. Inscribe ramos de la malla o agrega un ramo personal antes de crear una actividad.
+4. La ventana usa controles nativos de Windows. El clic derecho en un campo permite las operaciones de edición de texto de Windows.
+5. Se guarda solo la dirección de conexión en el perfil local de Windows. Los datos académicos se guardan en la base de la API. Se necesita conexión al servidor para operar.
+
+PARA QUIEN ADMINISTRA EL SERVIDOR
+Servidor/Agenda-Academica-Servidor.zip contiene la API y su GUIA_SERVIDOR.md. Extrae ese paquete en el servidor y sigue la guía para iniciar el servicio con HTTPS. Academia.exe se ejecuta en los computadores Windows de los usuarios.
+Servidor/Catalogo.sqlite3 es una base inicial sin usuarios ni sesiones. Para una instalación nueva, apunta AGENDA_DB a una ruta inexistente y ejecuta python gestionar.py restaurar RUTA/Catalogo.sqlite3 desde el entorno de la API. Crea la cuenta administrativa con python gestionar.py administrador. En una instalación existente, respalda primero y usa migrar y catalogo. Conserva tu base actual.
+Fuentes/ incluye el código del cliente y el script Compilar.ps1 para reconstruir el EXE. La distribución no incluye contraseñas de demostración.

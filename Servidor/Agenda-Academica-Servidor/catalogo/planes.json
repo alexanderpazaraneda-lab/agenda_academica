@@ -1,0 +1,404 @@
+[
+  {
+    "id": "ip-fb5-2027",
+    "institution": "IP INACAP",
+    "name": "Analista Programador",
+    "version": "Matrícula 2027 · ruta informática, página 5",
+    "source": "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/informatica-ciberseguridad-y-telecomunicaciones/ANALISTA-PROGRAMADOR-E-INGENIERIAS-FB5-FB50-1-IEC-IEC-1-IEI-IEI-2-4.pdf",
+    "courses": [
+      [
+        1,
+        "",
+        "Introducción a la Programación Segura"
+      ],
+      [
+        1,
+        "",
+        "Fundamentos de Base de Datos"
+      ],
+      [
+        1,
+        "",
+        "Fundamentos de Hardware y Software"
+      ],
+      [
+        1,
+        "",
+        "Resolución de Problemas en Álgebra"
+      ],
+      [
+        1,
+        "",
+        "Formación Ciudadana"
+      ],
+      [
+        2,
+        "",
+        "Metodología de Desarrollo Ágil"
+      ],
+      [
+        2,
+        "",
+        "Programación Orientada a Objeto Seguro"
+      ],
+      [
+        2,
+        "",
+        "Bases de Datos Estructuradas"
+      ],
+      [
+        2,
+        "",
+        "Modelamiento de Soluciones Informáticas"
+      ],
+      [
+        2,
+        "",
+        "Funciones y Matrices"
+      ],
+      [
+        2,
+        "",
+        "Administración"
+      ],
+      [
+        3,
+        "",
+        "Sistemas Operativos"
+      ],
+      [
+        3,
+        "",
+        "Bases de Datos No Estructuradas"
+      ],
+      [
+        3,
+        "",
+        "Programación Front End"
+      ],
+      [
+        3,
+        "",
+        "Fundamentos de Seguridad de la Información"
+      ],
+      [
+        3,
+        "",
+        "Electivo de Tendencias del Sector Productivo y de Servicios I"
+      ],
+      [
+        3,
+        "",
+        "Innovación y Emprendimiento I"
+      ],
+      [
+        4,
+        "",
+        "Ingeniería de Software"
+      ],
+      [
+        4,
+        "",
+        "Aplicaciones Móviles para IoT"
+      ],
+      [
+        4,
+        "",
+        "Programación Back End"
+      ],
+      [
+        4,
+        "",
+        "Electivo de Tendencias del Sector Productivo y de Servicios II"
+      ],
+      [
+        4,
+        "",
+        "Inglés Inicial"
+      ],
+      [
+        4,
+        "",
+        "Proyecto Integrado"
+      ]
+    ]
+  },
+  {
+    "id": "ip-iei-2027",
+    "institution": "IP INACAP",
+    "name": "Ingeniería en Informática",
+    "version": "Matrícula 2027 · ruta informática, página 5",
+    "source": "https://repo.inacapmovil.cl/pdf_mallas/TECNOLOGIA-APLICADA/informatica-ciberseguridad-y-telecomunicaciones/ANALISTA-PROGRAMADOR-E-INGENIERIAS-FB5-FB50-1-IEC-IEC-1-IEI-IEI-2-4.pdf",
+    "courses": [
+      [
+        1,
+        "",
+        "Introducción a la Programación Segura"
+      ],
+      [
+        1,
+        "",
+        "Fundamentos de Base de Datos"
+      ],
+      [
+        1,
+        "",
+        "Fundamentos de Hardware y Software"
+      ],
+      [
+        1,
+        "",
+        "Resolución de Problemas en Álgebra"
+      ],
+      [
+        1,
+        "",
+        "Formación Ciudadana"
+      ],
+      [
+        2,
+        "",
+        "Metodología de Desarrollo Ágil"
+      ],
+      [
+        2,
+        "",
+        "Programación Orientada a Objeto Seguro"
+      ],
+      [
+        2,
+        "",
+        "Bases de Datos Estructuradas"
+      ],
+      [
+        2,
+        "",
+        "Modelamiento de Soluciones Informáticas"
+      ],
+      [
+        2,
+        "",
+        "Funciones y Matrices"
+      ],
+      [
+        2,
+        "",
+        "Administración"
+      ],
+      [
+        3,
+        "",
+        "Sistemas Operativos"
+      ],
+      [
+        3,
+        "",
+        "Bases de Datos No Estructuradas"
+      ],
+      [
+        3,
+        "",
+        "Programación Front End"
+      ],
+      [
+        3,
+        "",
+        "Fundamentos de Seguridad de la Información"
+      ],
+      [
+        3,
+        "",
+        "Electivo de Tendencias del Sector Productivo y de Servicios I"
+      ],
+      [
+        3,
+        "",
+        "Innovación y Emprendimiento I"
+      ],
+      [
+        4,
+        "",
+        "Ingeniería de Software"
+      ],
+      [
+        4,
+        "",
+        "Aplicaciones Móviles para IoT"
+      ],
+      [
+        4,
+        "",
+        "Programación Back End"
+      ],
+      [
+        4,
+        "",
+        "Electivo de Tendencias del Sector Productivo y de Servicios II"
+      ],
+      [
+        4,
+        "",
+        "Inglés Inicial"
+      ],
+      [
+        4,
+        "",
+        "Proyecto Integrado"
+      ],
+      [
+        5,
+        "",
+        "Arquitectura Multicloud"
+      ],
+      [
+        5,
+        "",
+        "Redes de Datos"
+      ],
+      [
+        5,
+        "",
+        "Arquitectura y Almacenamiento de Datos"
+      ],
+      [
+        5,
+        "",
+        "Cálculo Diferencial"
+      ],
+      [
+        5,
+        "",
+        "Gestión de Personas"
+      ],
+      [
+        5,
+        "",
+        "Innovación y Emprendimiento II"
+      ],
+      [
+        6,
+        "",
+        "Minería de Datos"
+      ],
+      [
+        6,
+        "",
+        "Gestión de Seguridad de la Información"
+      ],
+      [
+        6,
+        "",
+        "Gestión de Servicios y Gobernabilidad TI"
+      ],
+      [
+        6,
+        "",
+        "Estadística"
+      ],
+      [
+        6,
+        "",
+        "Finanzas"
+      ],
+      [
+        6,
+        "",
+        "Inglés Habilitante"
+      ],
+      [
+        7,
+        "",
+        "Gestión de Proyectos Informáticos"
+      ],
+      [
+        7,
+        "",
+        "Inteligencia de Negocios"
+      ],
+      [
+        7,
+        "",
+        "Fundamentos de Inteligencia Artificial"
+      ],
+      [
+        7,
+        "",
+        "Electivo de Tendencias del Sector Productivo y de Servicios III"
+      ],
+      [
+        7,
+        "",
+        "Formulación y Gestión de Proyectos"
+      ],
+      [
+        7,
+        "",
+        "Inglés Intermedio"
+      ],
+      [
+        8,
+        "",
+        "Macro Datos"
+      ],
+      [
+        8,
+        "",
+        "Inteligencia Artificial Aplicada"
+      ],
+      [
+        8,
+        "",
+        "Electivo de Tendencias del Sector Productivo y de Servicios IV"
+      ],
+      [
+        8,
+        "",
+        "Electivo de Tendencias del Sector Productivo y de Servicios V"
+      ],
+      [
+        8,
+        "",
+        "Innovación y Emprendimiento III"
+      ],
+      [
+        8,
+        "",
+        "Proyecto de Título"
+      ]
+    ]
+  },
+  {
+    "id": "cft-b5-2023",
+    "institution": "CFT INACAP",
+    "name": "Analista Programador",
+    "version": "Otoño 2023 · histórica parcial",
+    "source": "https://www.inacap.cl/web/pdf_mallas/TECNOLOGIAS-APLICADAS/AREA-TECNOLOGIAS-DE-INFORMACION-Y-CIBERSEGURIDAD/B5-B50-12-Informatica_CFT.pdf",
+    "courses": [
+      [
+        1,
+        "",
+        "Introducción a la Programación"
+      ],
+      [
+        1,
+        "",
+        "Fundamentos de Base de Datos"
+      ],
+      [
+        1,
+        "",
+        "Fundamentos de Hardware y Software"
+      ],
+      [
+        1,
+        "",
+        "Resolución de Problemas en Álgebra"
+      ],
+      [
+        1,
+        "",
+        "Formación Ciudadana"
+      ]
+    ]
+  }
+]

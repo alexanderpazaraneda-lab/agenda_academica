@@ -1,0 +1,168 @@
+"""Ensayo local sobre una base temporal independiente de los datos del operador."""
+import csv,os,tempfile,unittest
+from contextlib import closing
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+sandbox=tempfile.TemporaryDirectory()
+os.environ.update(AGENDA_ENV='test',AGENDA_DB=str(Path(sandbox.name)/'agenda.sqlite3'),PUBLIC_URL='http://127.0.0.1:8765')
+from storage import canonical,db,dv,migrate,load_catalog,DB
+from domain import DomainError
+from gestionar import demo
+from app import app
+def client():return app.test_client()
+BASE='http://127.0.0.1:8765'
+def post(c,route,b):return c.post('/api/'+route,json=b,headers={'X-Agenda-Request':'agenda','Origin':BASE},base_url=BASE)
+def get(c,route):return c.get('/api/'+route,base_url=BASE)
+class Agenda(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        migrate();load_catalog();demo()
+        with (DB.parent/'USUARIOS_DEMO.txt').open(encoding='utf8') as f:
+            next(f);cls.accounts=list(csv.DictReader(f,delimiter='\t'))
+    def auth(self,i):
+        c=client();a=self.accounts[i];self.assertEqual(post(c,'login',{'rut':a['Acceso'],'password':a['Contraseña']}).status_code,200);return c
+    def test_rut(self):
+        for body in ('99000001','1000005','1000001','1000000'):
+            rut=body+'-'+dv(body);self.assertEqual(canonical(rut.lower().replace('-','')),rut)
+        for bad in ('','0000000-0','1?2345678-5','12.34.567-8','99000001-0','000000-0'):
+            with self.assertRaises(DomainError):canonical(bad)
+    def test_access(self):
+        for i in range(6):self.auth(i)
+        a,b,v,adm=[self.auth(i) for i in (0,1,4,5)]
+        for path in ('agenda','ics','backup','plan'):
+            self.assertEqual(get(b,path+'?owner=demo-1').status_code,403)
+            self.assertEqual(get(v,path+'?owner=demo-1').status_code,200)
+        self.assertEqual(post(v,'change',{'owner':'demo-1'}).status_code,403)
+        self.assertEqual(get(adm,'reviews').status_code,403)
+        mayor,jefe=self.auth(6),self.auth(7)
+        self.assertEqual(get(mayor,'reviews').status_code,200)
+        for client,perfil in [(adm,'Administrador'),(mayor,'Coordinación académica'),(jefe,'Docente')]:
+            self.assertEqual(get(client,'session').json['user']['perfil'],perfil)
+        self.assertEqual(get(jefe,'agenda').status_code,200)
+        self.assertEqual(get(jefe,'admin').status_code,403)
+        self.assertEqual(get(mayor,'admin').status_code,403)
+        self.assertEqual(get(a,'reviews').status_code,404)
+        with closing(db()) as c,c:c.execute("update profiles set blocked=1 where user='demo-2'")
+        self.assertEqual(get(b,'session').status_code,401)
+        with closing(db()) as c,c:c.execute("update profiles set blocked=0 where user='demo-2'")
+    def test_concurrency(self):
+        clients=[self.auth(0),self.auth(0)]
+        a=get(clients[0],'agenda').json['activities'][0]
+        a=next(x for x in get(clients[0],'agenda').json['activities'] if not x['completed'])
+        barrier=Barrier(2)
+        def edit(i):
+            values=dict(a,owner='demo-1',title='Prueba '+str(i),action='edit-activity',reason='Ensayo concurrente',token='concurrente-'+str(i))
+            barrier.wait()
+            return post(clients[i],'change',values).status_code,values
+        with ThreadPoolExecutor(2) as pool:r=list(pool.map(edit,range(2)))
+        self.assertEqual(sorted(x[0] for x in r),[200,409])
+        winner=next(x[1] for x in r if x[0]==200)
+        self.assertEqual(post(clients[0],'change',winner).status_code,200)
+        final=get(clients[0],'agenda').json
+        row=next(x for x in final['activities'] if x['id']==a['id'])
+        self.assertEqual((row['revision'],row['title']),(a['revision']+1,winner['title']))
+    def test_catalog(self):
+        load_catalog()
+        with closing(db()) as c,c:
+            self.assertEqual(c.execute('select count(*) from offers').fetchone()[0],1454)
+            self.assertEqual(c.execute("select count(*) from plans where institution not in ('CFT INACAP','IP INACAP')").fetchone()[0],30)
+        a=self.auth(0);self.assertEqual(post(a,'enroll',{'course':'otro-plan'}).status_code,400)
+    def test_lifecycle(self):
+        a=self.auth(2)
+        activity=next(x for x in get(a,'agenda').json['activities'] if not x['completed'])
+        for action in ('complete','reopen','trash','restore'):
+            reason='Comprobación '+action
+            result=post(a,'change',dict(action=action,id=activity['id'],revision=activity['revision'],reason=reason,token='ciclo-demo-'+action))
+            self.assertEqual(result.status_code,200,result.json)
+            snap=get(a,'agenda').json
+            activity=next(x for x in snap['activities']+snap['trash'] if x['id']==activity['id'])
+            self.assertTrue(any(x['reason']==reason for x in snap['history']))
+    def test_selection(self):
+        a=self.auth(0)
+        plans=get(a,'planes').json
+        self.assertEqual(len([p for p in plans if p['id'].startswith('ficha/')]),68)
+        pending=next(p for p in plans if p['id'].startswith('ficha/'))
+        self.assertEqual(post(a,'perfil',dict(plan=pending['id'],career=pending['name'],institution=pending['institution'])).status_code,200)
+        self.assertEqual(get(a,'plan').json['courses'],[])
+        b=self.auth(2)
+        foreign=get(b,'plan').json['courses'][0]['id']
+        self.assertEqual(post(a,'enroll',{'course':foreign}).status_code,400)
+        original=next(p for p in plans if p['id']=='ip-fb5-2027')
+        self.assertEqual(post(a,'perfil',dict(plan=original['id'],career=original['name'],institution=original['institution'])).status_code,200)
+    def test_administration(self):
+        manager=self.auth(5)
+        student=self.auth(0)
+        self.assertEqual(get(student,'admin').status_code,403)
+        rut='99000009-'+dv('99000009')
+        issued=post(manager,'admin',dict(action='invite',rut=rut))
+        self.assertEqual(issued.status_code,200)
+        from secrets import token_urlsafe
+        password=token_urlsafe(16)
+        b=dict(rut=rut,first='Ensayo',last='Registro',email='ensayo@example.invalid',password=password,confirm=password,invite=issued.json['code'])
+        guest=client()
+        self.assertEqual(post(guest,'register',b).status_code,200)
+        self.assertEqual(post(guest,'register',b).status_code,403)
+        self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,401)
+        row=next(x for x in get(manager,'admin').json['accounts'] if x['rut']==rut)
+        self.assertTrue(row['pending'])
+        def change(action,**kwargs):
+            self.assertEqual(post(manager,'admin',dict(target=row['id'],action=action,**kwargs)).status_code,200)
+        change('activate')
+        self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,200)
+        change('revoke')
+        self.assertEqual(get(guest,'session').status_code,401)
+        change('role',role='consulta')
+        self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,200)
+        self.assertEqual(get(guest,'session').json['user']['role'],'consulta')
+        change('block')
+        self.assertEqual(post(guest,'login',dict(rut=rut,password=password)).status_code,401)
+        self.assertEqual(set(get(manager,'admin').json),{'accounts'})
+    def test_login_profile(self):
+        a=self.accounts[0]
+        guest=client()
+        creds=dict(rut=a['Acceso'],password=a['Contraseña'])
+        self.assertEqual(post(guest,'login',dict(creds,perfil='Administrador')).status_code,403)
+        self.assertEqual(get(guest,'session').status_code,401)
+        self.assertEqual(post(guest,'login',dict(creds,perfil='Estudiante')).status_code,200)
+    def test_route_contract(self):
+        from app import API_READ,API_WRITE,UI_PATHS,ASSETS
+        guest=client()
+        for page in UI_PATHS|ASSETS|{'health'}:
+            with guest.get('/'+page,base_url=BASE) as response:self.assertEqual(response.status_code,200,page)
+        for path in ('/inventada','/hoy/otra','/api/inventada','/index.html'):
+            self.assertEqual(guest.get(path,base_url=BASE).status_code,404,path)
+        for op in API_READ|API_WRITE:
+            if op in API_READ:self.assertEqual(get(guest,op).status_code,401,op)
+            else:self.assertEqual(get(guest,op).status_code,405,op)
+            result=post(guest,op,{})
+            if op not in API_WRITE:self.assertEqual(result.status_code,405,op)
+            else:self.assertIn(result.status_code,(400,401),op)
+    def test_open_account(self):
+        from secrets import token_urlsafe
+        guest=client()
+        body='98222001';rut=body+'-'+dv(body);password=token_urlsafe(16)
+        registration=dict(first='Prueba',last='Académica',email='nueva@example.invalid',rut=rut,password=password,confirm=password,role='administrador')
+        self.assertEqual(post(guest,'register',dict(registration,rut=body+'-!')).status_code,400)
+        self.assertFalse(post(guest,'register',registration).json['pending'])
+        self.assertEqual(post(guest,'login',dict(rut=rut,password=password,perfil='Estudiante')).status_code,200)
+        self.assertEqual(get(guest,'admin').status_code,403)
+        plan=next(p for p in get(guest,'planes').json if p['name']=='DERECHO')
+        self.assertEqual(post(guest,'perfil',dict(plan=plan['id'],career=plan['name'],institution=plan['institution'])).status_code,200)
+        sid=post(guest,'subject',dict(name='Ramo de prueba')).json['id']
+        self.assertEqual(post(guest,'change',dict(action='new-activity',token='ensayo-estudiante',subject=sid,type='Prueba',priority='Alta',title='Control',due='2027-05-14T10:00')).status_code,200)
+    def test_import(self):
+        c=self.auth(0);blob=get(c,'backup').json
+        self.assertEqual(post(c,'import',{'backup':blob,'preview':True}).json['count'],0)
+        row=dict(blob['activities'][0],id='nuevo-ensayo');blob['activities']=[row,dict(row,id='invalido',subject='ausente')]
+        self.assertGreaterEqual(post(c,'import',{'backup':blob}).status_code,400)
+        self.assertFalse(any(a['id']=='nuevo-ensayo' for a in get(c,'agenda').json['activities']))
+if __name__=='__main__':unittest.main()
+
+
+
+
+
+
+
+
