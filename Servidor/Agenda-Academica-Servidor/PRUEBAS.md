@@ -37,3 +37,9 @@ La restauración se verificó en una copia local. Quedan por verificar el proxy 
 En Windows se probó varias veces el cambio entre inicio, registro y vuelta al inicio con ventanas de 1.100 × 780 y 640 × 500. El RUT se conserva entre formularios, las contraseñas se limpian y Enter ejecuta la acción de la pantalla actual. Se comprobaron el mensaje de campo requerido, la confirmación de contraseña y el alta de un alumno en una base aislada.
 
 En Chrome se probaron 360, 760 y 1.366 píxeles de ancho, teclado, historial atrás y adelante, un error HTTP sin JSON y el registro de un alumno nuevo. Los formularios permanecieron utilizables después del error.
+
+## Redibujo y respuesta de Windows
+
+Con un servidor de ensayo que agregó 1,05 segundos a cada lectura, se comprobó que el clic de inicio devolvió el control en 22 ms y dos cambios seguidos de pantalla en 2 ms. La última sección elegida permaneció visible aunque llegara después la respuesta de otra sección. El indicador de carga conservó su posición en el encabezado. Se probó la tarjeta de aviso dentro de Academia y su cierre, con una sola ventana nativa. También se verificó en Chrome que un sondeo de avisos sin cambios mantenga los elementos del panel.
+
+[Acceso y contorno](../../docs/inicio-windows.png) · [Pantalla Hoy](../../docs/hoy-escritorio.png)

@@ -5,13 +5,14 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D = System.Collections.Generic.Dictionary<string,object>;
 
 namespace Academia {
 public partial class Agenda : Form {
-    readonly FlowLayoutPanel body=new FlowLayoutPanel(), menu=new FlowLayoutPanel();
+    readonly FlowLayoutPanel body=new BufferedFlow(), menu=new BufferedFlow();
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     CookieContainer cookies=new CookieContainer();
     string server,owner,profile;
@@ -34,21 +35,104 @@ public partial class Agenda : Form {
     static string S(D d,string k){return d!=null&&d.ContainsKey(k)?Convert.ToString(d[k]):"";}
     static bool Flag(D d,string k){return d.ContainsKey(k)&&Convert.ToBoolean(d[k]);}
     static List<D> Rows(object o){return ((object[])o).Cast<D>().ToList();}
-    static void Clear(Control c){while(c.Controls.Count>0)c.Controls[0].Dispose();}
-    object Api(string path,D payload=null){
-        var req=(HttpWebRequest)WebRequest.Create(server+"/api/"+path);
-        req.CookieContainer=cookies;req.Timeout=8000;req.ReadWriteTimeout=8000;req.AllowAutoRedirect=false;
-        if(payload!=null){req.Method="POST";req.ContentType="application/json; charset=utf-8";req.Headers["X-Agenda-Request"]="agenda";req.Headers["Origin"]=server;
-            byte[] bytes=Encoding.UTF8.GetBytes(json.Serialize(payload));using(var stream=req.GetRequestStream())stream.Write(bytes,0,bytes.Length);}
-        try{using(var response=req.GetResponse())using(var reader=new StreamReader(response.GetResponseStream())){string text=reader.ReadToEnd();if(path.StartsWith("ics?")||path.StartsWith("export.csv?"))return text;return json.DeserializeObject(text);}}
-        catch(WebException ex){if(ex.Response==null)throw new Exception("No se pudo conectar. Revisa la dirección en Servidor y que el servicio esté iniciado.");
-            using(var response=ex.Response)using(var reader=new StreamReader(response.GetResponseStream())){string raw=reader.ReadToEnd();D err=null;try{err=json.DeserializeObject(raw) as D;}catch(ArgumentException){}throw new Exception(err==null?"El servidor no reconoció la solicitud.":S(err,"error"));}}
+    static void Clear(Control c){while(c.Controls.Count>0)c.Controls[c.Controls.Count-1].Dispose();}
+    sealed class ApiFailure : Exception {
+        public readonly HttpStatusCode Status;
+        public ApiFailure(string message,HttpStatusCode status) : base(message){Status=status;}
     }
-    void Run(Action a){try{UseWaitCursor=true;a();}catch(Exception e){MessageBox.Show(this,e.Message,"Academia",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{UseWaitCursor=false;}}
+
+    object Api(string path,D payload=null){return Request(server,cookies,path,payload);}
+
+    static object Request(string origin,CookieContainer jar,string path,D payload=null){
+        var serializer=new JavaScriptSerializer();
+        var req=(HttpWebRequest)WebRequest.Create(origin+"/api/"+path);
+        req.CookieContainer=jar;req.Timeout=6500;req.ReadWriteTimeout=6500;req.AllowAutoRedirect=false;
+        try{
+            if(payload!=null){
+                req.Method="POST";req.ContentType="application/json; charset=utf-8";
+                req.Headers["X-Agenda-Request"]="agenda";req.Headers["Origin"]=origin;
+                byte[] bytes=Encoding.UTF8.GetBytes(serializer.Serialize(payload));
+                req.ContentLength=bytes.Length;
+                using(var stream=req.GetRequestStream())stream.Write(bytes,0,bytes.Length);
+            }
+            using(var response=req.GetResponse())
+            using(var reader=new StreamReader(response.GetResponseStream())){
+                string text=reader.ReadToEnd();
+                if(path.StartsWith("ics?")||path.StartsWith("export.csv?"))return text;
+                return serializer.DeserializeObject(text);
+            }
+        }catch(WebException ex){
+            using(var response=ex.Response as HttpWebResponse){
+                if(response==null)throw new ApiFailure("No se pudo conectar con Academia. Inténtalo de nuevo.",0);
+                using(var reader=new StreamReader(response.GetResponseStream())){
+                    string raw=reader.ReadToEnd();
+                    D error=null;
+                    try{error=serializer.DeserializeObject(raw) as D;}catch(ArgumentException){}
+                    string message=S(error,"error");
+                    throw new ApiFailure(message==""?"El servidor no pudo completar la solicitud.":message,response.StatusCode);
+                }
+            }
+        }
+    }
+
+    long screenRequest;
+    int renderDepth;
+    void Run(Action action){
+        bool outer=renderDepth++==0;
+        if(outer){body.SuspendLayout();menu.SuspendLayout();}
+        try{action();}
+        catch(Exception error){MessageBox.Show(this,error.Message,"Academia",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+        finally{
+            renderDepth--;
+            if(outer){menu.ResumeLayout(true);body.ResumeLayout(true);body.Invalidate(true);}
+        }
+    }
+
+    void OnUi(Action action){
+        if(IsDisposed||Disposing||!IsHandleCreated)return;
+        try{
+            if(InvokeRequired)BeginInvoke(action);else action();
+        }catch(InvalidOperationException){
+            if(!IsDisposed&&!Disposing)throw;
+        }
+    }
+
+    async void Navigate(string title,Action<D[]> render,params string[] paths){
+        var ticket=++screenRequest;
+        var identity=session;
+        string origin=server;
+        var jar=cookies;
+        SetLoadStatus("Cargando "+title+"…");
+        try{
+            var payload=await Task.WhenAll(paths.Select(path=>Task.Run(()=>(D)Request(origin,jar,path)))).ConfigureAwait(false);
+            OnUi(()=>{
+                if(session==identity&&screenRequest==ticket)Run(()=>render(payload));
+            });
+        }catch(Exception error){
+            OnUi(()=>{
+                if(session!=identity||screenRequest!=ticket)return;
+                var failure=error as ApiFailure;
+                if(failure!=null&&failure.Status==HttpStatusCode.Unauthorized){cookies=new CookieContainer();Run(Login);}
+                else{
+                    if(surfaceGuest){
+                        StopAlerts();session=null;profile=null;owner=null;agenda=null;
+                        foreach(var button in body.Controls.OfType<Button>())button.Enabled=true;
+                    }
+                    SetLoadStatus(error.Message);
+                }
+            });
+        }
+    }
+
     void Page(string title){
+        screenRequest++;
         AcceptButton=null;accessStatus=null;
         body.AutoScrollPosition=Point.Empty;
-        Clear(body);pageName=title;LayoutSurface();LabelText(title,22);
+        Clear(body);
+        pageName=title;
+        SetLoadStatus("");
+        if(surfaceGuest!=(session==null))LayoutSurface();else UpdateShellText();
+        LabelText(title,22);
     }
     void LabelText(string text,int size=10){body.Controls.Add(new Label{Text=text,AutoSize=true,MaximumSize=new Size(585,0),Font=new Font(size>=17?"Segoe UI Semibold":"Segoe UI",size,size>12?FontStyle.Bold:FontStyle.Regular),Margin=new Padding(3,8,3,4)});}
     TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{BorderStyle=BorderStyle.FixedSingle,Width=360,Text=value,UseSystemPasswordChar=secret,AccessibleName=label,Margin=new Padding(3,3,3,8)};body.Controls.Add(t);return t;}
@@ -67,9 +151,9 @@ public partial class Agenda : Form {
             var password=AccessField(fields,0,1,"Contraseña",true);
             ShowPasswords(password);
             AccessFeedback();
-            AcceptButton=Button("Ingresar",()=>SubmitAccess(()=>{
+            AcceptButton=Button("Ingresar",()=>SubmitAccess(async ()=>{
                 if(!AccessRequired(rut,password))return;
-                SignIn(rut.Text.Trim(),password.Text);
+                await SignIn(rut.Text.Trim(),password.Text);
                 accessRut="";
             }));
             Quiet(Button("Crear cuenta de estudiante",()=>{accessRut=rut.Text;Register();}));
@@ -82,7 +166,7 @@ public partial class Agenda : Form {
             var fields=AccessGrid(false);
             var url=AccessField(fields,0,0,"Dirección del servidor",false,server);
             AccessFeedback();
-            AcceptButton=Button("Probar y guardar",()=>SubmitAccess(()=>{
+            AcceptButton=Button("Probar y guardar",()=>SubmitAccess(async ()=>{
                 Uri address;
                 if(!Uri.TryCreate(url.Text.Trim(),UriKind.Absolute,out address)||
                    !(address.Scheme=="https"||(address.Scheme=="http"&&address.IsLoopback))||
@@ -91,11 +175,14 @@ public partial class Agenda : Form {
                 var origin=address.GetLeftPart(UriPartial.Authority);
                 var req=(HttpWebRequest)WebRequest.Create(origin+"/health");
                 req.Timeout=8000;req.AllowAutoRedirect=false;
-                using(var res=req.GetResponse())
-                using(var reader=new StreamReader(res.GetResponseStream())){
-                    var health=json.DeserializeObject(reader.ReadToEnd()) as D;
-                    if(S(health,"estado")!="disponible")throw new Exception("El servidor de Academia aún no está disponible.");
-                }
+                await Task.Run(()=>{
+                    using(var res=req.GetResponse())
+                    using(var reader=new StreamReader(res.GetResponseStream())){
+                        var health=new JavaScriptSerializer().DeserializeObject(reader.ReadToEnd()) as D;
+                        if(S(health,"estado")!="disponible")throw new Exception("El servidor de Academia aún no está disponible.");
+                    }
+                });
+                if(IsDisposed||url.IsDisposed)return;
                 Directory.CreateDirectory(Path.GetDirectoryName(config));
                 File.WriteAllText(config,origin);
                 server=origin;cookies=new CookieContainer();
@@ -120,7 +207,7 @@ public partial class Agenda : Form {
             LabelText("Usa al menos 12 caracteres.");
             ShowPasswords(password,confirmation);
             AccessFeedback();
-            AcceptButton=Button("Crear cuenta",()=>SubmitAccess(()=>{
+            AcceptButton=Button("Crear cuenta",()=>SubmitAccess(async ()=>{
                 if(!AccessRequired(first,last,rut,email,password,confirmation))return;
                 if(password.Text.Length<12||password.Text.Length>128){
                     SetAccessStatus("La contraseña debe tener entre 12 y 128 caracteres.",true);
@@ -130,9 +217,12 @@ public partial class Agenda : Form {
                     SetAccessStatus("Las contraseñas deben coincidir.",true);
                     confirmation.Focus();return;
                 }
-                var result=(D)Api("register",Map("first",first.Text.Trim(),"last",last.Text.Trim(),
-                    "rut",rut.Text.Trim(),"email",email.Text.Trim(),"invite",invite.Text.Trim(),
-                    "password",password.Text,"confirm",confirmation.Text));
+                var payload=Map("first",first.Text.Trim(),"last",last.Text.Trim(),"rut",rut.Text.Trim(),
+                    "email",email.Text.Trim(),"invite",invite.Text.Trim(),"password",password.Text,"confirm",confirmation.Text);
+                string origin=server;
+                var jar=cookies;
+                var result=await Task.Run(()=>(D)Request(origin,jar,"register",payload));
+                if(IsDisposed||rut.IsDisposed||cookies!=jar)return;
                 accessRut=rut.Text.Trim();
                 if(Flag(result,"pending")){
                     Login();
@@ -140,7 +230,7 @@ public partial class Agenda : Form {
                     return;
                 }
                 try{
-                    SignIn(accessRut,password.Text);
+                    await SignIn(accessRut,password.Text);
                     accessRut="";
                 }catch{
                     Login();
@@ -151,9 +241,17 @@ public partial class Agenda : Form {
             return first;
         });
     }
-    void SignIn(string rut,string password){
-        Api("login",Map("rut",rut,"password",password));
-        var account=(D)Api("session");
+    async Task SignIn(string rut,string password){
+        string origin=server;
+        var jar=cookies;
+        var account=await Task.Run(()=>{
+            Request(origin,jar,"login",Map("rut",rut,"password",password));
+            return (D)Request(origin,jar,"session");
+        });
+        if(!IsDisposed && cookies==jar && server==origin)Run(()=>OpenSession(account));
+    }
+
+    void OpenSession(D account){
         var u=(D)account["user"];
         session=account;
         profile=S(u,"perfil");
@@ -167,17 +265,27 @@ public partial class Agenda : Form {
         if(administrator){StudentList();return;}
         if(academicCoordinator){Reviews();return;}
         var owners=Rows(session["agendas"]);if(owners.Count==0){Page("Sin agendas asignadas");return;}owner=S(owners[0],"id");
-        if(Write())StartAlerts();
-        if(profile=="Estudiante"&&Rows(((D)Api("plan"+Query()))["plan"]).Count==0)Plan();else Today();
+        if(profile=="Estudiante"){
+            var query=Query();
+            Navigate("tu agenda",results=>{
+                agenda=results[0];
+                StartAlerts();
+                notices=Rows(results[2]["items"]);
+                if(Rows(results[1]["plan"]).Count==0)RenderPlan(results[1]);
+                else RenderToday();
+            },"agenda"+query,"plan"+query,"avisos");
+        }else{if(Write())StartAlerts();Today();}
     }
     string Query(){if(String.IsNullOrEmpty(owner))throw new Exception("Falta una agenda asignada.");return "?owner="+Uri.EscapeDataString(owner);}
     bool Write(){return profile=="Estudiante"||profile=="Docente";}
-    void RefreshAgenda(){agenda=(D)Api("agenda"+Query());}
+
     D Post(string op,params object[] args){var d=Map(args);d["owner"]=owner;return (D)Api(op,d);}
     void Plan(){
-        var result=(D)Api("plan"+Query());
-        RefreshAgenda();
-        Page("Mi plan");
+        var query=Query();
+        Navigate("malla",results=>{agenda=results[0];RenderPlan(results[1]);},"agenda"+query,"plan"+query);
+    }
+    void RenderPlan(D result){
+        Page("Mi malla");
         var selected=Rows(result["plan"]).FirstOrDefault();
         int semester=Convert.ToInt32(result["semester"]);
         LabelText(selected==null?"Elige tu carrera":S(selected,"name"),15);
@@ -244,7 +352,8 @@ public partial class Agenda : Form {
         career.SelectionChangeCommitted+=(o,e)=>Run(loadVersions);
         version.SelectionChangeCommitted+=(o,e)=>Run(preview);
     }
-    void Home(){RefreshAgenda();Page("Actividades");var owners=Rows(session["agendas"]);if(owners.Count>1){var who=Choice("Agenda",owners.Select(x=>S(x,"name")));who.SelectedIndex=owners.FindIndex(x=>S(x,"id")==owner);who.SelectedIndexChanged+=(x,y)=>Run(()=>{owner=S(owners[who.SelectedIndex],"id");Home();});}
+    void Home(){Navigate("actividades",data=>{agenda=data[0];RenderActivities();},"agenda"+Query());}
+    void RenderActivities(){Page("Actividades");var owners=Rows(session["agendas"]);if(owners.Count>1){var who=Choice("Agenda",owners.Select(x=>S(x,"name")));who.SelectedIndex=owners.FindIndex(x=>S(x,"id")==owner);who.SelectedIndexChanged+=(x,y)=>Run(()=>{owner=S(owners[who.SelectedIndex],"id");Home();});}
         Quiet(Button("Exportar / importar",Files));if(Write())Button("Nueva actividad",()=>Editor(null));var filter=Choice("Ver",new[]{"Pendientes","Cerradas","Papelera"});var query=Field("Buscar actividad");
         var list=new ListBox{Width=535,Height=175};body.Controls.Add(list);List<D> shown=null;
         Action search=()=>{shown=Rows(agenda[filter.SelectedIndex==2?"trash":"activities"]).Where(a=>(filter.SelectedIndex==2||Flag(a,"completed")==(filter.SelectedIndex==1))&&S(a,"title").IndexOf(query.Text,StringComparison.CurrentCultureIgnoreCase)>=0).OrderBy(a=>S(a,"due")).ToList();list.Items.Clear();foreach(var a in shown)list.Items.Add(S(a,"due").Replace('T',' ')+"   "+S(a,"title"));if(shown.Count>0)list.SelectedIndex=0;};filter.SelectedIndexChanged+=(x,y)=>search();query.TextChanged+=(x,y)=>search();search();
@@ -254,13 +363,15 @@ public partial class Agenda : Form {
         Action<string> transition=action=>{Post("change","action",action,"id",S(a,"id"),"revision",a["revision"],"token",Guid.NewGuid().ToString(),"reason",reason.Text);Home();};
         if(deleted)Button("Restaurar",()=>transition("restore"));else{bool closed=Flag(a,"completed");Button(closed?"Reabrir":"Cerrar actividad",()=>transition(closed?"reopen":"complete"));Button("Mover a papelera",()=>transition("trash"));}}
         LabelText("Historial",14);foreach(var h in Rows(agenda["history"]).Where(x=>S(x,"recordId")==S(a,"id")))LabelText(S(h,"at")+" · "+S(h,"action")+"  "+S(h,"reason"));}
-    List<D> ActivitySubjects(){
-        var plan=(D)Api("plan"+Query());
+    List<D> ActivitySubjects(D plan){
         if(plan.ContainsKey("activity_subjects"))return Rows(plan["activity_subjects"]);
         return Rows(agenda["subjects"]).Select(s=>Map("subject",S(s,"id"),"name",S(s,"name"))).ToList();
     }
     void Editor(D activity){
-        var subjects=ActivitySubjects();
+        Navigate(activity==null?"nueva actividad":"edición",data=>RenderEditor(activity,data[0]),"plan"+Query());
+    }
+    void RenderEditor(D activity,D plan){
+        var subjects=ActivitySubjects(plan);
         if(activity!=null && !subjects.Any(s=>S(s,"subject")==S(activity,"subject"))){
             var old=Rows(agenda["subjects"]).FirstOrDefault(s=>S(s,"id")==S(activity,"subject"));
             if(old!=null)subjects.Insert(0,Map("subject",S(old,"id"),"name",S(old,"name")));
@@ -316,7 +427,7 @@ public partial class Agenda : Form {
         });
         Quiet(Button("Volver a actividades",Home));
     }
-    void Calendar(){RefreshAgenda();RenderMonth(DateTime.Today);}
+    void Calendar(){Navigate("calendario",data=>{agenda=data[0];RenderMonth(SantiagoNow().Date);},"agenda"+Query());}
     void RenderMonth(DateTime day){
         Page("Calendario");var first=new DateTime(day.Year,day.Month,1);var all=Rows(agenda["activities"]);
         var monthTitle=first.ToString("MMMM yyyy",new System.Globalization.CultureInfo("es-CL"));LabelText(monthTitle,15);
@@ -334,7 +445,8 @@ public partial class Agenda : Form {
         var items=all.Where(x=>S(x,"due").StartsWith(day.ToString("yyyy-MM-dd"))).ToList();
         if(items.Count==0)LabelText("Sin actividades.");foreach(var a in items)Quiet(Button(S(a,"due").Substring(11)+"   "+S(a,"title"),()=>Detail(a,false)));
     }
-    void Schedule(){RefreshAgenda();Page("Horario de clases");var days=new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"};var slots=Rows(agenda["slots"]);var list=new ListBox{Width=530,Height=150};body.Controls.Add(list);
+    void Schedule(){Navigate("horario",data=>{agenda=data[0];RenderSchedule();},"agenda"+Query());}
+    void RenderSchedule(){Page("Horario de clases");var days=new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"};var slots=Rows(agenda["slots"]);var list=new ListBox{Width=530,Height=150};body.Controls.Add(list);
         foreach(var s in slots)list.Items.Add(days[Convert.ToInt32(s["day"])-1]+"  "+S(s,"start")+"–"+S(s,"finish")+"  "+S(s,"name"));if(!Write())return;
         Action<D> edit=s=>{var subs=Rows(agenda["subjects"]);if(subs.Count==0){Plan();return;}Page("Clase");var day=Choice("Día",days);var subject=Choice("Ramo",subs.Select(x=>S(x,"name")));if(s!=null){day.SelectedIndex=Convert.ToInt32(s["day"])-1;subject.SelectedIndex=subs.FindIndex(x=>S(x,"id")==S(s,"subject"));}
             var start=Field("Inicio (HH:mm)",false,s==null?"09:00":S(s,"start"));var end=Field("Término (HH:mm)",false,s==null?"10:30":S(s,"finish"));Button("Guardar clase",()=>{Post("slot","id",s==null?null:s["id"],"revision",s==null?0:s["revision"],"day",day.SelectedIndex+1,"subject",S(subs[subject.SelectedIndex],"id"),"start",start.Text,"finish",end.Text);Schedule();});};
@@ -351,8 +463,9 @@ public partial class Agenda : Form {
         Button("Ver mallas publicadas",()=>{if(list.SelectedIndex<0)return;var x=shown[list.SelectedIndex];Page(S(x,"name"));var m=(object[])x["mallas"];if(m.Length==0)LabelText("Consulta la ficha oficial para revisar el plan.");foreach(var v in m){var url=Convert.ToString(v);Button("Abrir malla "+(Array.IndexOf(m,v)+1),()=>open(url));}Quiet(Button("Volver al directorio",DirectoryView));});
     }
     void Reviews(){Page("Solicitudes de malla");var all=Rows(Api("reviews"));if(all.Count==0){LabelText("No hay solicitudes de revisión.");return;}var sel=Choice("Solicitud",all.Select(x=>S(x,"institution")+" · "+S(x,"career")+" · "+S(x,"resolution")));var decision=Field("Resultado de la revisión");Button("Registrar decisión",()=>{Api("resolve",Map("id",all[sel.SelectedIndex]["id"],"decision",decision.Text));Reviews();});}
-    void People(){
-        Page("Comunidad académica");var all=Rows(((D)Api("admin"))["accounts"]);
+    void People(){Navigate("personas",data=>RenderPeople(data[0]),"admin");}
+    void RenderPeople(D payload){
+        Page("Comunidad académica");var all=Rows(payload["accounts"]);
         Button("Invitar estudiante",()=>{Page("Invitación de registro");var rut=Field("RUT del estudiante");
             Button("Generar invitación",()=>{var result=(D)Api("admin",Map("action","invite","rut",rut.Text));var code=Field("Invitación válida durante 24 horas",false,S(result,"code"));code.ReadOnly=true;code.SelectAll();code.Focus();});Quiet(Button("Volver a personas",People));});
         LabelText("Personas  ·  "+all.Count,15);var query=Field("Buscar por nombre, RUT o perfil");

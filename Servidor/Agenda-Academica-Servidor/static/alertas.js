@@ -33,14 +33,21 @@ function formatAlarm(time){return time.replace('T',' · ')}
 function alarmRow(item){
   return `<div class="row"><div><b>${esc(item.title)}</b><br><small>${formatAlarm(item.local_time)} · ${alarmLabel(item)}</small></div><div class="bar">${btn('Abrir actividad','item:'+item.activity)}${item.state==='due'?btn('Marcar como leído','readalarm:'+item.generation):''}</div></div>`;
 }
-function renderAlarmInbox(){
-  const host=app.querySelector('#alarmItems');
-  if(host)host.innerHTML=alarmState.items.length?alarmState.items.map(alarmRow).join(''):'<p>Sin avisos.</p>';
-  const next=app.querySelector('#nextAlarm');
-  if(next){
-    const pending=alarmState.items.find(item=>item.state==='due'||item.state==='scheduled');
-    next.innerHTML=pending?alarmRow(pending):'<p>Sin avisos pendientes.</p>';
+function updateAlarmPanel(host,items,empty){
+  if(!host)return;
+  const signature=JSON.stringify(items.map(item=>[item.activity,item.generation,item.local_time,item.state,item.title]));
+  if(host.dataset.snapshot===signature)return;
+  const active=document.activeElement?.dataset?.act;
+  host.innerHTML=items.length?items.map(alarmRow).join(''):empty;
+  host.dataset.snapshot=signature;
+  if(active && !document.activeElement?.dataset?.act){
+    [...host.querySelectorAll('[data-act]')].find(element=>element.dataset.act===active)?.focus({preventScroll:true});
   }
+}
+function renderAlarmInbox(){
+  updateAlarmPanel(app.querySelector('#alarmItems'),alarmState.items,'<p>Sin avisos.</p>');
+  const next=alarmState.items.find(item=>item.state==='due'||item.state==='scheduled');
+  updateAlarmPanel(app.querySelector('#nextAlarm'),next?[next]:[],'<p>Sin avisos pendientes.</p>');
 }
 function showAlarm(item){
   const toast=document.createElement('section');
@@ -65,7 +72,7 @@ async function refreshAlarms(){
   }catch(error){
     if(alarmState.identity===identity){
       const target=app.querySelector('#alarmItems,#nextAlarm');
-      if(target)target.textContent='No se pudieron consultar los avisos. Se reintentará automáticamente.';
+      if(target&&!target.dataset.snapshot)target.textContent='No se pudieron consultar los avisos. Se reintentará automáticamente.';
     }
   }finally{alarmState.busy=false;}
 }
