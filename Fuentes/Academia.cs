@@ -164,7 +164,7 @@ public partial class Agenda : Form {
     TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{BorderStyle=BorderStyle.FixedSingle,Width=360,Text=value,UseSystemPasswordChar=secret,AccessibleName=label,Margin=new Padding(3,3,3,8)};body.Controls.Add(t);return t;}
     ComboBox Choice(string label,IEnumerable<string> values){LabelText(label);var c=new ComboBox{Width=360,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};StyleChoice(c,label);body.Controls.Add(c);Fill(c,values);return c;}
     static void Fill(ComboBox c,IEnumerable<string> values){c.Items.Clear();c.Items.AddRange(values.Cast<object>().ToArray());if(c.Items.Count>0)c.SelectedIndex=0;}
-    Button Button(string text,Action a,bool side=false){var b=new GlassButton{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);StyleButton(b,side);return b;}
+    Button Button(string text,Action a,bool side=false){var b=new RoundedButton{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);StyleButton(b,side);return b;}
     string accessRut="";
     Label accessStatus;
 
@@ -502,7 +502,7 @@ public partial class Agenda : Form {
         var culture=new System.Globalization.CultureInfo("es-CL");
         var monthTitle=first.ToString("MMMM yyyy",new System.Globalization.CultureInfo("es-CL"));LabelText(monthTitle,15);
         var strip=new FlowLayoutPanel{AutoSize=true,WrapContents=false};body.Controls.Add(strip);
-        foreach(int offset in new[]{-1,0,1}){int step=offset;var b=new GlassButton{AutoSize=true,Text=step<0?"Anterior":step>0?"Siguiente":"Hoy",FlatStyle=FlatStyle.Flat};b.Click+=(s,e)=>Run(()=>RenderMonth(step==0?SantiagoNow().Date:first.AddMonths(step)));strip.Controls.Add(b);Quiet(b);}
+        foreach(int offset in new[]{-1,0,1}){int step=offset;var b=new RoundedButton{AutoSize=true,Text=step<0?"Anterior":step>0?"Siguiente":"Hoy",FlatStyle=FlatStyle.Flat};b.Click+=(s,e)=>Run(()=>RenderMonth(step==0?SantiagoNow().Date:first.AddMonths(step)));strip.Controls.Add(b);Quiet(b);}
         int start=((int)first.DayOfWeek+6)%7, daysInMonth=DateTime.DaysInMonth(day.Year,day.Month);
         int weeks=(start+daysInMonth+6)/7;
         var grid=new TableLayoutPanel{ColumnCount=7,RowCount=weeks+1,Width=Math.Max(296,Math.Min(750,ContentWidth())),

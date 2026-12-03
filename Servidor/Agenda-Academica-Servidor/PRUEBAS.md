@@ -81,3 +81,7 @@ En Windows y Chrome se creó una actividad con un aviso en una fecha y hora dist
 ## Verificación del paquete de EntreRamos
 
 Se extrajo el paquete de entrega y se arrancó la API con el catálogo inicial y con una copia de la base de la presentación. En la copia se verificaron los cinco perfiles, el acceso a agendas asignadas, la creación de una clase y una actividad con aviso, y las exportaciones CSV, ICS y JSON. Se restauró un respaldo en una base nueva y se comprobó que conservaba la clase, la actividad y la hora del aviso. Pasaron las 22 pruebas desde el servidor extraído y el ejecutable de Windows inició sesión con el nombre EntreRamos.
+
+## Bordes de los botones en tema claro
+
+Se reprodujeron las líneas negras y los rectángulos alrededor de los cuatro botones en el ejecutable anterior. La compilación corregida se abrió en Windows y los cuatro botones se vieron con sus esquinas limpias. Una prueba de las regiones de ventana de Win32 confirmó que el recorte y el relleno opaco se conservan en Servidor, inicio de sesión y registro, tras alternar el tema tres veces y cambiar el tamaño de la ventana a 96 y 120 DPI.

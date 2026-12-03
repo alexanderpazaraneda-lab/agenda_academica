@@ -26,14 +26,11 @@ public partial class Agenda {
         }
         protected override void OnPaintBackground(PaintEventArgs e){
             base.OnPaintBackground(e);
-            PaintSurface(e.Graphics,ClientRectangle);
-        }
-        public void PaintSurface(Graphics graphics,Rectangle bounds){
-            if(Tint.A>0||Sheen.A>0)DrawSurface(graphics,bounds,Corner,Sheen,Tint,Edge);
+            if(Tint.A>0||Sheen.A>0)DrawSurface(e.Graphics,ClientRectangle,Corner,Sheen,Tint,Edge);
         }
     }
     readonly Label breadcrumb=new Label(),account=new Label();
-    readonly Button theme=new GlassButton(),connection=new GlassButton();
+    readonly Button theme=new RoundedButton(),connection=new RoundedButton();
     bool dark, surfaceGuest, wallpaperDark;
     Bitmap wallpaper;
     string loadStatus="";
@@ -66,23 +63,45 @@ public partial class Agenda {
             if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(ClientRectangle,-2,-2));
         }
     }
-    sealed class GlassButton : Button {
-        public bool UseGlass, Navigation, Current;
+    sealed class RoundedButton : Button {
+        bool rounded;
+        public bool Navigation, Current;
         public Color Fill, Hover, Edge;
-        public Action<Control,PaintEventArgs> PaintBackdrop;
 
-        public GlassButton(){DoubleBuffered=true;}
+        public RoundedButton(){DoubleBuffered=true;}
 
-        protected override void OnPaintBackground(PaintEventArgs e){
-            if(UseGlass&&PaintBackdrop!=null&&Parent!=null)PaintBackdrop(this,e);
-            else base.OnPaintBackground(e);
+        public bool Rounded {
+            get{return rounded;}
+            set{
+                if(rounded==value)return;
+                rounded=value;
+                SetStyle(ControlStyles.Opaque,rounded);
+                UpdateShape();
+            }
+        }
+
+        protected override void OnSizeChanged(EventArgs e){
+            base.OnSizeChanged(e);
+            if(rounded)UpdateShape();
+        }
+
+        void UpdateShape(){
+            // Clip the actual button window so the form owns the pixels outside its corners.
+            if(rounded&&Width>4&&Height>4){
+                using(var shape=Outline(Width,Height,8))Region=new Region(shape);
+            }else Region=null;
         }
 
         protected override void OnPaint(PaintEventArgs e){
-            if(!UseGlass){base.OnPaint(e);return;}
+            if(!rounded){base.OnPaint(e);return;}
             bool hovered=Enabled&&ClientRectangle.Contains(PointToClient(Cursor.Position));
             var fill=Enabled?(hovered?Hover:Fill):Color.FromArgb(222,234,249);
-            DrawSurface(e.Graphics,ClientRectangle,Navigation?9:8,fill,fill,Edge);
+            using(var brush=new SolidBrush(fill))e.Graphics.FillRectangle(brush,e.ClipRectangle);
+            if(Edge.A>0&&Width>4&&Height>4){
+                e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+                using(var border=Outline(Width-1,Height-1,8))
+                using(var pen=new Pen(Edge))e.Graphics.DrawPath(pen,border);
+            }
             if(Current&&Height>15){
                 using(var pen=new Pen(Color.FromArgb(35,101,181),2.5f)){
                     pen.StartCap=pen.EndCap=LineCap.Round;
@@ -178,10 +197,7 @@ public partial class Agenda {
         }
         protected override void OnPaintBackground(PaintEventArgs e){
             base.OnPaintBackground(e);
-            PaintSurface(e.Graphics,ClientRectangle);
-        }
-        public void PaintSurface(Graphics graphics,Rectangle bounds){
-            if(Radius>0)DrawSurface(graphics,bounds,Radius,SurfaceSheen,SurfaceFill,SurfaceEdge);
+            if(Radius>0)DrawSurface(e.Graphics,ClientRectangle,Radius,SurfaceSheen,SurfaceFill,SurfaceEdge);
         }
     }
     string pageName="";
@@ -333,16 +349,15 @@ public partial class Agenda {
                 if(date.Lessons>0&&!primary)date.BackColor=dark?Color.FromArgb(23,49,82):Color.FromArgb(228,242,255);
                 date.Invalidate();
             }
-            var glass=b as GlassButton;
-            if(glass!=null){
-                glass.UseGlass=!dark;
-                glass.Navigation=nav;
-                glass.Current=active;
-                glass.PaintBackdrop=PaintButtonBackdrop;
-                glass.Fill=nav?(active?b.BackColor:Color.Transparent):primary?blue:Color.FromArgb(210,247,252,255);
-                glass.Hover=primary?Color.FromArgb(26,71,148):Color.FromArgb(200,224,249);
-                glass.Edge=primary||nav&&!active?Color.Transparent:Line;
-                glass.Invalidate();
+            var button=b as RoundedButton;
+            if(button!=null){
+                button.Navigation=nav;
+                button.Current=active;
+                button.Fill=nav?(active?b.BackColor:Color.FromArgb(231,242,253)):primary?blue:Color.FromArgb(241,248,255);
+                button.Hover=primary?Color.FromArgb(26,71,148):Color.FromArgb(200,224,249);
+                button.Edge=primary||nav&&!active?Color.Transparent:Line;
+                button.Rounded=!dark;
+                button.Invalidate();
             }
         }
         else if(c is TextBoxBase||c is ListBox||c is ComboBox)c.BackColor=FieldColor;
@@ -387,23 +402,6 @@ public partial class Agenda {
         if(ClientSize.Width<2||ClientSize.Height<2){base.OnPaintBackground(e);return;}
         PrepareWallpaper();
         e.Graphics.DrawImageUnscaled(wallpaper,0,0);
-    }
-
-    void PaintButtonBackdrop(Control button,PaintEventArgs e){
-        if(ClientSize.Width<2||ClientSize.Height<2){e.Graphics.Clear(Canvas);return;}
-        PrepareWallpaper();
-        // Compose from the current theme, without reusing a transparent WinForms paint buffer.
-        var origin=button.PointToClient(PointToScreen(Point.Empty));
-        e.Graphics.DrawImage(wallpaper,new Rectangle(origin,wallpaper.Size),new Rectangle(Point.Empty,wallpaper.Size),GraphicsUnit.Pixel);
-        var surfaces=new Stack<Control>();
-        for(Control c=button.Parent;c!=null&&c!=this;c=c.Parent)surfaces.Push(c);
-        foreach(var c in surfaces){
-            var bounds=new Rectangle(button.PointToClient(c.PointToScreen(Point.Empty)),c.ClientSize);
-            var panel=c as GlassPanel;
-            if(panel!=null)panel.PaintSurface(e.Graphics,bounds);
-            var flow=c as BufferedFlow;
-            if(flow!=null)flow.PaintSurface(e.Graphics,bounds);
-        }
     }
 
     void PrepareWallpaper(){
@@ -675,7 +673,7 @@ public partial class Agenda {
         surface.Controls.Add(new Label{Text=primary,AutoSize=true,Font=new Font("Segoe UI Semibold",14),MaximumSize=new Size(210,52),
             AutoEllipsis=true,Margin=new Padding(0,0,0,5)});
         surface.Controls.Add(new Label{Text=detail,AutoSize=true,Margin=new Padding(0,0,0,8)});
-        var link=new GlassButton{Text=button,AutoSize=true,FlatStyle=FlatStyle.Flat,Padding=new Padding(7,2,7,2),Margin=Padding.Empty};
+        var link=new RoundedButton{Text=button,AutoSize=true,FlatStyle=FlatStyle.Flat,Padding=new Padding(7,2,7,2),Margin=Padding.Empty};
         link.FlatAppearance.BorderSize=0;link.Click+=(s,e)=>Run(open);
         surface.Controls.Add(link);Quiet(link);
         todayCards.Controls.Add(surface);
