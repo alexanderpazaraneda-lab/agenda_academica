@@ -14,13 +14,30 @@ async function api(path,body){
 }
 const act=(b)=>api('change',{owner,...b});
 function login(){entry(location.pathname==='/registro')}
-async function boot(){session=await api('session');owner=session.agendas[0]?.id;await refresh()}
-async function refresh(){if(owner){data=await api('agenda?owner='+encodeURIComponent(owner));plan=await api('plan?owner='+encodeURIComponent(owner))}render()}
+async function boot(signingIn=false){
+ session=await api('session');
+ owner=session.agendas[0]?.id;
+ await refresh(signingIn);
+}
+async function refresh(signingIn=false){
+ if(owner){
+   data=await api('agenda?owner='+encodeURIComponent(owner));
+   plan=await api('plan?owner='+encodeURIComponent(owner));
+ }
+ if(signingIn && session.user.perfil==='Estudiante' && !plan?.plan?.length)page='plan';
+ render();
+}
 function rows(list){return list.map(a=>`<div class="row"><div><b>${esc(a.title)}</b><br><small>${esc(sub(a.subject))} · ${esc(a.due.replace('T',' '))} · ${esc(a.priority)}${a.completed?' · Cerrada':''}</small></div>${btn('Ver detalle','item:'+a.id)}</div>`).join('')||'<p class="muted">Sin actividades.</p>'}
 function classes(slots){return slots.map(s=>`<p>${names[s.day]} · <b>${esc(s.start)}–${esc(s.finish)}</b> · ${esc(s.name)} ${data.write?btn('Editar','slot:'+s.id):''}</p>`).join('')||'<p>Sin clases registradas.</p>'}
 function calendar(){const d=new Date(today()+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+month);const year=d.getFullYear(),m=d.getMonth();let cells='<span></span>'.repeat((d.getDay()+6)%7);for(let i=1;i<=new Date(year,m+1,0).getDate();i++){let k=year+'-'+String(m+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');cells+=`<div class="day"><b>${i}</b>${data.activities.filter(a=>a.due.startsWith(k)).map(a=>btn(a.title,'item:'+a.id)).join('')}</div>`}return `<div class="bar">${btn('Anterior','prev')}<h2>${d.toLocaleDateString('es-CL',{month:'long',year:'numeric'})}</h2>${btn('Siguiente','next')}</div><div class="month">${['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(t=>'<b>'+t+'</b>').join('')}${cells}</div>`}
 function render(){
- document.body.classList.remove('guest');const admin=session.user.role==='catalogo';if(session.user.system_admin && page!=='administracion')page='administracion';else if(!admin && !pages[page])page='hoy';if(location.pathname==='/login')history.replaceState(null,'','/'+(admin?(session.user.system_admin?'administracion':'catalogo'):page));document.querySelector('#section').textContent=admin?(page==='administracion'?'Administración':'Catálogo'):(pages[page]||'Hoy');
+ document.body.classList.remove('guest');
+ const admin=session.user.role==='catalogo';
+ if(session.user.system_admin)page='administracion';
+ else if(admin)page='catalogo';
+ else if(!Object.hasOwn(pages,page))page='hoy';
+ if(location.pathname!=='/'+page)history.replaceState(null,'','/'+page);
+ document.querySelector('#section').textContent=page==='administracion'?'Administración':page==='catalogo'?'Catálogo':pages[page];
  nav.innerHTML=(admin?((session.user.system_admin?btn('Personas','nav:administracion'):btn('Revisiones','nav:catalogo'))):Object.entries(pages).map(([k,v])=>btn(v,'nav:'+k).replace('<button',k===page?'<button aria-current="page"':'<button')).join(''))+btn('Salir','salir');
  document.querySelector('#nombre').textContent=session.user.name;document.querySelector('#perfil').textContent=session.user.perfil;
  if(session.user.system_admin && page==='administracion'){app.innerHTML='<h1>Comunidad académica</h1><p id="error" role="alert"></p>';adminPanel().catch(showError);return}
@@ -52,7 +69,7 @@ let pendingSlot, preview;
 document.addEventListener('click',async e=>{const key=e.target.closest('[data-act]')?.dataset.act;if(!key)return;const [op,id]=key.split(':');try{
  if(op==='nav'){page=id;history.pushState(null,'','/'+page);render()}
  else if(op==='back')dialog.close();
- else if(op==='salir'){await api('logout',{});session=null;login()}
+ else if(op==='salir'){await api('logout',{});session=null;history.replaceState(null,'','/login');login()}
  else if(op==='item')detail([...data.activities,...data.trash].find(a=>a.id===id));
  else if(op==='new'||op==='edit')editor(op==='new'?{}:editing);
  else if(op==='prev'||op==='next'){month+=op==='next'?1:-1;render()}

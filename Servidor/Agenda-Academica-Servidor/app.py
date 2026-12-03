@@ -71,9 +71,6 @@ def login(c,b):
         c.execute('insert into attempts values(?,1,?) on conflict(bucket) do update set n=n+1',(key,now+600))
         return {'error':'Identificador o contraseña incorrectos.'},401
     c.execute('delete from attempts where bucket=?',(key,))
-    profile=c.execute('select role,jefe,system_admin from profiles where user=?',(u['id'],)).fetchone()
-    if 'perfil' in b and b['perfil']!=academic_role(profile):
-        return {'error':'El perfil seleccionado no corresponde a esta cuenta.'},403
     d.revoke_session(c,request.cookies.get('agenda_session'))
     r=make_response(jsonify(d.public_user(u)))
     r.set_cookie('agenda_session',d.session_token(c,u['id']),httponly=True,secure=PROD,samesite='Strict',max_age=43200)

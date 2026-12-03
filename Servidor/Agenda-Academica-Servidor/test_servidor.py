@@ -142,9 +142,11 @@ class Agenda(unittest.TestCase):
         a=self.accounts[0]
         guest=client()
         creds=dict(rut=a['Acceso'],password=a['Contraseña'])
-        self.assertEqual(post(guest,'login',dict(creds,perfil='Administrador')).status_code,403)
-        self.assertEqual(get(guest,'session').status_code,401)
-        self.assertEqual(post(guest,'login',dict(creds,perfil='Estudiante')).status_code,200)
+        self.assertEqual(post(guest,'login',creds).status_code,200)
+        self.assertEqual(get(guest,'session').json['user']['perfil'],'Estudiante')
+        self.assertEqual(post(guest,'login',dict(creds,perfil='Administrador')).status_code,200)
+        self.assertFalse(get(guest,'session').json['user']['system_admin'])
+        self.assertEqual(get(guest,'admin').status_code,403)
     def test_route_contract(self):
         from app import API_READ,API_WRITE,UI_PATHS,ASSETS
         guest=client()

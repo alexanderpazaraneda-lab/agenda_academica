@@ -31,7 +31,7 @@ Ejecuta `python -m unittest -v test_servidor` dentro del entorno. Las pruebas cr
 Abre la agenda con la cuenta **Administrador Demo** del TXT privado y entra en **Personas**. Puedes generar una invitación vinculada a un RUT por 24 horas. Pulsa **Invitar estudiante**. Desde la pantalla de acceso el estudiante elige **Crear cuenta de estudiante**. Su solicitud queda pendiente hasta que Administración pulsa **Activar**. En Personas puedes buscar usuarios, cambiar su perfil y activar o desactivar el acceso. Al desactivar una cuenta se cierran sus sesiones. Para producción, crea un administrador explícitamente con `python gestionar.py administrador`; una cuenta normal de catálogo solo revisa mallas.
 
 ## Acceso por perfil
-Abre /login y selecciona el perfil asignado a tu cuenta. Administrador gestiona cuentas y seguridad. Coordinación académica revisa solicitudes del catálogo curricular. Docente gestiona su propia agenda. Las cuentas de estudiante y consulta mantienen sus permisos académicos. El servidor determina el perfil tras validar las credenciales.
+Abre /login e ingresa con tu RUT y contraseña. La agenda abre la pantalla correspondiente a tu cuenta. Administrador gestiona cuentas y seguridad. Coordinación académica revisa solicitudes del catálogo curricular. Docente gestiona su propia agenda. Las cuentas de estudiante y consulta mantienen sus permisos académicos. El servidor determina el perfil tras validar las credenciales.
 
 
 

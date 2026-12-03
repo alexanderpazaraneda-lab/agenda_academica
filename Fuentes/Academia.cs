@@ -53,8 +53,13 @@ public partial class Agenda : Form {
     Button Button(string text,Action a,bool side=false){var b=new Button{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);StyleButton(b,side);return b;}
     void Login(){
         session=null;profile=null;owner=null;agenda=null;Clear(menu);
-        Page("Iniciar sesión");LabelText("Selecciona tu perfil e ingresa con tu RUT y contraseña.");var role=Choice("Perfil de acceso",new[]{"Selecciona tu perfil"}.Concat(roles));var rut=Field("RUT");var pass=Field("Contraseña",true);
-        ShowPasswords(pass);AcceptButton=Button("Ingresar",()=>{if(role.SelectedIndex<1)throw new Exception("Selecciona tu perfil académico.");SignIn(rut.Text,pass.Text,role.Text);});Quiet(Button("Crear cuenta de estudiante",Register));
+        Page("Iniciar sesión");
+        LabelText("Ingresa con tu RUT y contraseña.");
+        var rut=Field("RUT");
+        var pass=Field("Contraseña",true);
+        ShowPasswords(pass);
+        AcceptButton=Button("Ingresar",()=>SignIn(rut.Text,pass.Text));
+        Quiet(Button("Crear cuenta de estudiante",Register));
     }
     void Settings(){Page("Conexión al servidor");var url=Field("Dirección del servidor",false,server);
         Button("Probar y guardar",()=>{Uri u;if(!Uri.TryCreate(url.Text.Trim(),UriKind.Absolute,out u)||!(u.Scheme=="https"||(u.Scheme=="http"&&u.IsLoopback))||u.AbsolutePath!="/"||u.UserInfo!=""||u.Query!=""||u.Fragment!="")throw new Exception("Usa el origen HTTPS del servidor, o HTTP en localhost.");
@@ -62,13 +67,21 @@ public partial class Agenda : Form {
             using(var res=req.GetResponse())using(var r=new StreamReader(res.GetResponseStream())){var health=json.DeserializeObject(r.ReadToEnd()) as D;if(S(health,"estado")!="disponible")throw new Exception("La API de Academia no está disponible.");}
             Directory.CreateDirectory(Path.GetDirectoryName(config));File.WriteAllText(config,origin);server=origin;cookies=new CookieContainer();Login();});Quiet(Button("Volver al inicio de sesión",Login));}
     void Register(){Page("Registro de estudiante");var name=Field("Nombres");var last=Field("Apellidos");var rut=Field("RUT");var mail=Field("Correo");var inv=Field("Invitación (opcional)");var pass=Field("Contraseña (mínimo 12 caracteres)",true);var confirm=Field("Confirmar contraseña",true);
-        ArrangeRegistration();ShowPasswords(pass,confirm);Button("Crear cuenta",()=>{var r=(D)Api("register",Map("first",name.Text,"last",last.Text,"rut",rut.Text,"email",mail.Text,"invite",inv.Text,"password",pass.Text,"confirm",confirm.Text));if(Flag(r,"pending")){Login();LabelText("Registro pendiente de activación.");}else SignIn(rut.Text,pass.Text,"Estudiante");});Quiet(Button("Volver al inicio de sesión",Login));}
-    void SignIn(string rut,string pw,string role){Api("login",Map("rut",rut,"password",pw,"perfil",role));session=(D)Api("session");var u=(D)session["user"];profile=S(u,"perfil");Clear(menu);menu.Controls.Add(new Label{AutoSize=true,Text="Agenda académica",Font=new Font("Georgia",13,FontStyle.Bold),Margin=new Padding(6,12,3,22)});
-        if(profile=="Administrador")Button("Personas",People,true);
-        else if(profile=="Coordinación académica")Button("Solicitudes de malla",Reviews,true);
+        ArrangeRegistration();ShowPasswords(pass,confirm);Button("Crear cuenta",()=>{var r=(D)Api("register",Map("first",name.Text,"last",last.Text,"rut",rut.Text,"email",mail.Text,"invite",inv.Text,"password",pass.Text,"confirm",confirm.Text));if(Flag(r,"pending")){Login();LabelText("Registro pendiente de activación.");}else SignIn(rut.Text,pass.Text);});Quiet(Button("Volver al inicio de sesión",Login));}
+    void SignIn(string rut,string password){
+        Api("login",Map("rut",rut,"password",password));
+        session=(D)Api("session");
+        var u=(D)session["user"];
+        profile=S(u,"perfil");
+        bool administrator=Flag(u,"system_admin");
+        bool academicCoordinator=S(u,"role")=="catalogo";
+        Clear(menu);menu.Controls.Add(new Label{AutoSize=true,Text="Agenda académica",Font=new Font("Georgia",13,FontStyle.Bold),Margin=new Padding(6,12,3,22)});
+        if(administrator)Button("Personas",People,true);
+        else if(academicCoordinator)Button("Solicitudes de malla",Reviews,true);
         else{Button("Hoy",Today,true);Button("Actividades",Home,true);Button("Calendario",Calendar,true);Button("Horario",Schedule,true);Button("Mi plan",Plan,true);}
         Button("Cerrar sesión",()=>{try{Api("logout",Map());}finally{cookies=new CookieContainer();Login();}},true);
-        if(profile=="Administrador"){People();return;}if(profile=="Coordinación académica"){Reviews();return;}
+        if(administrator){People();return;}
+        if(academicCoordinator){Reviews();return;}
         var owners=Rows(session["agendas"]);if(owners.Count==0){Page("Sin agendas asignadas");return;}owner=S(owners[0],"id");
         if(profile=="Estudiante"&&Rows(((D)Api("plan"+Query()))["plan"]).Count==0)Plan();else Today();
     }

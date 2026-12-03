@@ -10,9 +10,9 @@ function entry(registering=false,msg=''){
 
  document.querySelector('#section').textContent='Acceso';
 
- const fields=registering?field('Nombres','first')+field('Apellidos','last')+field('RUT','rut')+field('Correo','email','','email')+'<label>Invitación (si tienes una)<input name="invite"></label>'+field('Contraseña','password','','password')+field('Confirmar contraseña','confirm','','password'):'<label>Perfil de acceso<select name="perfil" required><option value="">Selecciona tu perfil</option>'+['Estudiante','Docente','Tutor académico','Coordinación académica','Administrador'].map(v=>'<option>'+v+'</option>').join('')+'</select></label>'+field('RUT','rut')+field('Contraseña','password','','password');
+ const fields=registering?field('Nombres','first')+field('Apellidos','last')+field('RUT','rut')+field('Correo','email','','email')+'<label>Invitación (si tienes una)<input name="invite"></label>'+field('Contraseña','password','','password')+field('Confirmar contraseña','confirm','','password'):field('RUT','rut')+field('Contraseña','password','','password');
 
- app.innerHTML='<section class="access"><div class="identity"><div class="brandmark" aria-hidden="true"><i></i><i></i><i></i></div><strong>Agenda Académica</strong></div><form id="login" class="'+(registering?'registration':'')+'"><h1>'+(registering?'Registro de estudiante':'Iniciar sesión')+'</h1><p class="muted">'+(registering?'Crea tu cuenta para elegir tu carrera y organizar tus ramos.':'Selecciona tu perfil e ingresa con tu RUT y contraseña.')+'</p><div class="fields">'+fields+'</div><button type="button" class="link" id="showpw">Mostrar contraseña</button><p role="alert"></p><button class="primary">'+(registering?'Crear cuenta':'Ingresar')+'</button><button class="link alt" type="button" id="switch">'+(registering?'Volver al inicio de sesión':'Crear cuenta de estudiante')+'</button></form></section>';
+ app.innerHTML='<section class="access"><div class="identity"><div class="brandmark" aria-hidden="true"><i></i><i></i><i></i></div><strong>Agenda Académica</strong></div><form id="login" class="'+(registering?'registration':'')+'"><h1>'+(registering?'Registro de estudiante':'Iniciar sesión')+'</h1><p class="muted">'+(registering?'Crea tu cuenta para elegir tu carrera y organizar tus ramos.':'Ingresa con tu RUT y contraseña.')+'</p><div class="fields">'+fields+'</div><button type="button" class="link" id="showpw">Mostrar contraseña</button><p role="alert"></p><button class="primary">'+(registering?'Crear cuenta':'Ingresar')+'</button><button class="link alt" type="button" id="switch">'+(registering?'Volver al inicio de sesión':'Crear cuenta de estudiante')+'</button></form></section>';
 
  const f=app.querySelector('form');f.elements.rut.autocomplete='username';f.elements.password.autocomplete=registering?'new-password':'current-password';f.querySelector('[role=alert]').textContent=msg;
 
@@ -20,8 +20,22 @@ function entry(registering=false,msg=''){
 
  f.querySelector('#showpw').onclick=e=>{const show=f.elements.password.type==='password';for(const k of ['password','confirm'])if(f.elements[k])f.elements[k].type=show?'text':'password';e.target.textContent=show?'Ocultar contraseña':'Mostrar contraseña'};
 
- f.onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(f));try{if(registering){const result=await api('register',b);if(result.pending){history.replaceState(null,'','/login');entry(false,'Solicitud enviada. Administración debe activar tu cuenta.')}else{await api('login',{rut:b.rut,password:b.password,perfil:'Estudiante'});page='plan';history.replaceState(null,'','/plan');await boot()}}else{await api('login',b);await boot();if(session.user.perfil==='Estudiante' && !plan?.plan?.length){page='plan';history.replaceState(null,'','/plan');render()}}}catch(x){f.querySelector('[role=alert]').textContent=x.message}};
-
+ f.onsubmit=async e=>{
+   e.preventDefault();
+   const credentials=Object.fromEntries(new FormData(f));
+   try{
+     if(registering){
+       const result=await api('register',credentials);
+       if(result.pending){
+         history.replaceState(null,'','/login');
+         entry(false,'Solicitud enviada. Administración debe activar tu cuenta.');
+         return;
+       }
+     }
+     await api('login',{rut:credentials.rut,password:credentials.password});
+     await boot(true);
+   }catch(error){f.querySelector('[role=alert]').textContent=error.message}
+ };
 }
 
 function table(cols,rows,empty){return '<div class="tablewrap"><table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'">'+empty+'</td></tr>')+'</tbody></table></div>'}

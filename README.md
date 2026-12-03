@@ -8,7 +8,7 @@ Aplicación de escritorio para Windows que permite organizar clases, entregas y 
 
 1. Descarga y extrae el repositorio en un equipo Windows con .NET Framework 4.8.
 2. Abre [Academia.exe](Academia.exe). En **Servidor**, escribe el origen HTTPS donde está instalada la API y pulsa **Probar y guardar**. Para pruebas en el mismo equipo puedes usar `http://127.0.0.1:8765`.
-3. Elige **Crear cuenta de estudiante** o ingresa con una cuenta existente. Si el RUT tiene una invitación vigente, Administración debe activar la cuenta después de registrarla. Puedes dejar el código vacío. En **Mi plan**, selecciona la institución, carrera y plan. Inscribe un ramo de la malla o añade un ramo personal para empezar a registrar actividades.
+3. Elige **Crear cuenta de estudiante** o ingresa con tu RUT y contraseña. La aplicación abre la vista correspondiente a tu cuenta. Si el RUT tiene una invitación vigente, Administración debe activar la cuenta después de registrarla. Puedes dejar el código vacío. En **Mi plan**, selecciona la institución, carrera y plan. Inscribe un ramo de la malla o añade un ramo personal para empezar a registrar actividades.
 
 ## Qué puede hacer cada perfil
 

@@ -2,7 +2,7 @@ ACADEMIA PARA WINDOWS
 
 1. Extrae el ZIP completo y abre Academia.exe en Windows con .NET Framework 4.8.
 2. En Servidor, introduce el origen HTTPS de tu API (por ejemplo, https://academia.ejemplo.cl) y pulsa Probar y guardar. La aplicación prueba /health. Para una prueba local admite http://127.0.0.1:8765.
-3. En Iniciar sesión, selecciona tu perfil e ingresa. Para empezar desde cero usa Crear cuenta de estudiante. En Mi plan, elige institución, carrera y plan. Inscribe ramos de la malla o agrega un ramo personal antes de crear una actividad.
+3. En Iniciar sesión, ingresa con tu RUT y contraseña. Para empezar desde cero usa Crear cuenta de estudiante. En Mi plan, elige institución, carrera y plan. Inscribe ramos de la malla o agrega un ramo personal antes de crear una actividad.
 4. La ventana usa controles nativos de Windows. El clic derecho en un campo permite las operaciones de edición de texto de Windows.
 5. Se guarda solo la dirección de conexión en el perfil local de Windows. Los datos académicos se guardan en la base de la API. Se necesita conexión al servidor para operar.
 
