@@ -62,6 +62,21 @@ def enroll_course(c, owner, course):
     c.execute('insert into enrollment values(?,?)',(sid,course['id']))
     return sid
 
+def activity_subjects(c, owner, profile):
+    enrolled={row['course']:row['subject'] for row in c.execute(
+        'select e.course,e.subject from enrollment e join subjects s on s.id=e.subject where s.owner=?',(owner,))}
+    semester=profile['semester']
+    options=[]
+    for course in curriculum(c,profile['plan']):
+        subject=enrolled.get(course['id'])
+        if subject or semester is None or course['term']==semester:
+            options.append({'name':course['name'],'term':course['term'],
+                            'subject':subject,'course':None if subject else course['id']})
+    for subject in c.execute('select id,name,name_key from subjects where owner=?',(owner,)):
+        if profile['plan'] and subject['name_key']=='personal/'+profile['plan']+'/'+fold(subject['name']):
+            options.append({'name':subject['name'],'term':None,'subject':subject['id'],'course':None})
+    return options
+
 def choose_curriculum(c,owner,profile,b):
     keys=[b.get(k) for k in ('plan','institution','career')]
     if not all(isinstance(key,str) for key in keys) or not c.execute('select 1 from plans where id=? and institution=? and name=?',keys).fetchone():
@@ -165,7 +180,8 @@ def api(op):
             return {'plan':rows(c,'select * from plans where id=?',(profile['plan'],)),
                     'courses':curriculum(c,profile['plan']), 'semester':profile['semester'],
                     'enrolled':rows(c,'select e.course,e.subject from enrollment e join subjects s on s.id=e.subject where s.owner=?',(owner,)),
-                    'verification':profile['verification']}
+                    'verification':profile['verification'],
+                    'activity_subjects':activity_subjects(c,owner,profile)}
         if op=='subject' and post:
             if not profile['plan']:raise d.DomainError('Elige tu carrera primero.')
             name=d.required(b,'name','el ramo',100)
@@ -209,6 +225,14 @@ def api(op):
                 c.execute('insert into events(activity,actor,action,reason) values(?,?,?,?)',(rid,u['id'],action,reason))
             else:
                 if action in ('new-activity','edit-activity'):
+                    if b.get('course'):
+                        course_id=b['course']
+                        if not isinstance(course_id,str):
+                            raise d.DomainError('Selecciona un ramo válido.')
+                        course=c.execute('select * from courses where id=? and plan=?',(course_id,profile['plan'])).fetchone()
+                        if not course or (profile['semester'] is not None and course['term']!=profile['semester']):
+                            raise d.DomainError('Selecciona un ramo de la malla de tu semestre.')
+                        b=dict(b,subject=enroll_course(c,owner,course))
                     personal=c.execute('select name_key,name from subjects where owner=? and id=?',(owner,b.get('subject'))).fetchone()
                     personal_matches=personal and profile['plan'] and personal['name_key']=='personal/'+profile['plan']+'/'+fold(personal['name'])
                     if action=='new-activity' and not personal_matches and not c.execute('select 1 from enrollment e join courses k on k.id=e.course join subjects s on s.id=e.subject where s.owner=? and s.id=? and k.plan=?',(owner,b.get('subject'),profile['plan'])).fetchone():raise d.DomainError('Selecciona una asignatura de tu plan.')
@@ -218,11 +242,3 @@ def api(op):
             c.execute('insert into writes values(?,?,?,?)',(owner,token,digest,rid))
             return {'id':rid}
         return extra(c,op,post,owner,u,b)
-
-
-
-
-
-
-
-

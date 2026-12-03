@@ -67,7 +67,7 @@ function render(){
  }
 
  const context=session.user.role==='consulta'?'<label>Agenda del estudiante'+options('assigned',session.agendas.map(a=>[a.id,a.name]),owner)+'</label>':'';
- app.innerHTML=`<div class="pagehead"><div>${page==='hoy'?'<p class="dateline">'+new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',weekday:'long',day:'numeric',month:'long'}).format(new Date())+'</p>':''}<h1>${pages[page]}</h1></div>${data.write&&['actividades','hoy'].includes(page)?(data.subjects.length?btn('Nueva actividad','new','primary'):btn('Elegir mis ramos','nav:plan','primary')):''}</div>${context}<section class="${page==='hoy'?'daygrid':'card'}">${body}</section><p role="alert" id="error"></p>`;
+ app.innerHTML=`<div class="pagehead"><div>${page==='hoy'?'<p class="dateline">'+new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',weekday:'long',day:'numeric',month:'long'}).format(new Date())+'</p>':''}<h1>${pages[page]}</h1></div>${data.write&&['actividades','hoy'].includes(page)?(plan.activity_subjects.length?btn('Nueva actividad','new','primary'):btn('Elegir mis ramos','nav:plan','primary')):''}</div>${context}<section class="${page==='hoy'?'daygrid':'card'}">${body}</section><p role="alert" id="error"></p>`;
  const assigned=app.querySelector('[name=assigned]');if(assigned)assigned.onchange=async()=>{owner=assigned.value;try{await refresh()}catch(x){showError(x)}};
  if(page==='actividades'){const q=document.querySelector('#q'),f=document.querySelector('#filter');f.value=filter;const update=()=>{term=q.value;filter=f.value;document.querySelector('#list').innerHTML=rows((filter==='trash'?data.trash:data.activities).filter(a=>a.title.toLocaleLowerCase().includes(term.toLocaleLowerCase())&&(filter==='closed'?a.completed:filter==='pending'?!a.completed:true)))};q.oninput=f.onchange=update;update()}
 }
@@ -130,7 +130,16 @@ function popup(html){form.innerHTML=html+'<p role="alert"></p>'+btn('Volver','ba
 function field(label,key,value='',type='text'){return `<label>${label}<input name="${key}" type="${type}" value="${esc(value)}" required></label>`}
 function options(key,entries,selected){return `<select name="${key}" required>${entries.map(([v,t])=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(t)}</option>`).join('')}</select>`}
 function detail(a){editing={...a};const h=data.history.filter(e=>e.recordId===a.id);popup(`<h2>${esc(a.title)}</h2><p>${esc(sub(a.subject))} · ${esc(a.due)} · ${esc(a.priority)}</p><p>${esc(a.description)}</p>${data.write?(a.deleted?btn('Restaurar','transition:restore'):(a.completed?'':btn('Editar','edit'))+btn(a.completed?'Reabrir':'Cerrar','transition:'+(a.completed?'reopen':'complete'))+btn('A la papelera','transition:trash')):''}<h3>Historial</h3>${h.map(e=>`<p>${esc(e.at)} · ${esc(e.byName)} · ${esc(e.action)}<br>${esc(e.reason)}</p>`).join('')}`)}
-function editor(a={}){editing={...a};requestKey=crypto.randomUUID();popup(`<h2>${a.id?'Editar actividad':'Nueva actividad'}</h2>${field('Título','title',a.title)}<label>Asignatura${options('subject',data.subjects.map(s=>[s.id,s.name]),a.subject)}</label>${field('Entrega','due',a.due,'datetime-local')}<label>Tipo${options('type',['Prueba','Control','Trabajo','Presentación','Proyecto','Otra'].map(x=>[x,x]),a.type)}</label><label>Prioridad${options('priority',['Media','Alta','Baja'].map(x=>[x,x]),a.priority)}</label><label>Aviso<input name="reminder" type="datetime-local" value="${esc(a.reminder)}"></label><label>Descripción<textarea name="description">${esc(a.description)}</textarea></label>${a.id?field('Motivo','reason'):''}<button class="primary">Guardar</button>`);form.dataset.op='edit'}
+function editor(a={}){
+ const choices=plan.activity_subjects.map(option=>[
+   option.subject?'subject:'+option.subject:'course:'+option.course,
+   option.name+(option.term?' · Semestre '+option.term:'')
+ ]);
+ const chosen='subject:'+a.subject;
+ if(a.subject&&!choices.some(([value])=>value===chosen))choices.unshift([chosen,sub(a.subject)]);
+ if(!choices.length){page='plan';render();return}
+ if(!a.id)choices.unshift(['','Selecciona un ramo']);
+ editing={...a};requestKey=crypto.randomUUID();popup(`<h2>${a.id?'Editar actividad':'Nueva actividad'}</h2>${field('Título','title',a.title)}<label>Asignatura${options('activitySubject',choices,chosen)}</label>${field('Entrega','due',a.due,'datetime-local')}<label>Tipo${options('type',['Prueba','Control','Trabajo','Presentación','Proyecto','Otra'].map(x=>[x,x]),a.type)}</label><label>Prioridad${options('priority',['Media','Alta','Baja'].map(x=>[x,x]),a.priority)}</label><label>Aviso<input name="reminder" type="datetime-local" value="${esc(a.reminder)}"></label><label>Descripción<textarea name="description">${esc(a.description)}</textarea></label>${a.id?field('Motivo','reason'):''}<button class="primary">Guardar</button>`);form.dataset.op='edit'}
 function showError(x){const el=dialog.open?form.querySelector('[role=alert]'):document.querySelector('#error');if(el)el.textContent=x.message;else if(!session)login()}
 let pendingSlot, preview;
 document.addEventListener('click',async e=>{const key=e.target.closest('[data-act]')?.dataset.act;if(!key)return;const [op,id]=key.split(':');try{
@@ -157,7 +166,14 @@ form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||
  else if(op==='slot')await api('slot',{owner,id:pendingSlot.id,revision:pendingSlot.revision,...values});
  else if(op==='preview'){preview=JSON.parse(await values.file.text());const r=await api('import',{owner,preview:true,backup:preview});popup('<h2>Confirmar importación</h2><p>'+r.count+' actividades nuevas. <a href="/api/backup?owner='+encodeURIComponent(owner)+'">Descargar respaldo actual</a></p><button>Importar</button>');form.dataset.op='import';return}
  else if(op==='import')await api('import',{owner,backup:preview});
- else await act({...values,id:editing.id,revision:editing.revision,token:requestKey,action:op==='edit'?(editing.id?'edit-activity':'new-activity'):op});
+ else {
+   if(op==='edit'){
+     const [kind,...id]=values.activitySubject.split(':');
+     delete values.activitySubject;
+     values[kind]=id.join(':');
+   }
+   await act({...values,id:editing.id,revision:editing.revision,token:requestKey,action:op==='edit'?(editing.id?'edit-activity':'new-activity'):op});
+ }
  dialog.close();await refresh()
 }catch(x){showError(x);if(x.info?.current){const panel=form.querySelector('[role=alert]');const current=x.info.current;panel.append(document.createElement('br'));panel.append(document.createTextNode('Versión vigente: '+[current.title,current.due,current.priority,current.description].join(' · ')));const b=document.createElement('button');b.type='button';b.textContent='Conservar mi borrador y revisar antes de guardar';b.onclick=()=>{editing.revision=x.info.revision;requestKey=crypto.randomUUID();b.remove()};panel.append(b)}}finally{submit.disabled=false}};
 document.querySelector('#tema').onclick=()=>{document.documentElement.classList.toggle('dark');localStorage.setItem('tema',document.documentElement.className)};
@@ -170,6 +186,3 @@ boot().catch(x=>{if(x.info)login();else{app.textContent='No se pudo cargar la ag
 
 
 document.querySelector('#rail').onclick=()=>document.body.classList.toggle('expanded');
-
-
-

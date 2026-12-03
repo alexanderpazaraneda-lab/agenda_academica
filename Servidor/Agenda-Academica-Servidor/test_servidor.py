@@ -196,6 +196,27 @@ class Agenda(unittest.TestCase):
         agenda=get(student,'agenda').json
         self.assertEqual(agenda['slots'],previous['slots'])
         self.assertTrue({s['id'] for s in previous['subjects']} <= {s['id'] for s in agenda['subjects']})
+    def test_activity_from_curriculum(self):
+        student=self.auth(1)
+        plan=get(student,'plan').json
+        self.assertEqual(len(get(student,'agenda').json['subjects']),1)
+        self.assertGreater(len(plan['activity_subjects']),1)
+        first=next(row for row in plan['activity_subjects'] if row['term']==1 and row['course'])
+        second=next(row for row in plan['activity_subjects'] if row['term']==2 and row['course'])
+        plan_id=plan['plan'][0]['id']
+        profile=dict(plan=plan_id,institution='IP INACAP',career='Analista Programador',semester=1,courses=[])
+        self.assertEqual(post(student,'perfil',profile).status_code,200)
+        entry=dict(action='new-activity',course=first['course'],title='Prueba en ramo nuevo',
+                   type='Prueba',priority='Media',due='2027-03-18T09:00',token='actividad-ramo-nuevo')
+        self.assertEqual(post(student,'change',dict(entry,course=second['course'])).status_code,400)
+        self.assertEqual(post(student,'change',dict(entry,title='')).status_code,400)
+        self.assertEqual(len(get(student,'agenda').json['subjects']),1)
+        saved=post(student,'change',entry)
+        self.assertEqual(saved.status_code,200)
+        self.assertEqual(post(student,'change',entry).json,saved.json)
+        updated=get(student,'agenda').json
+        self.assertEqual(len(updated['subjects']),2)
+        self.assertTrue(any(a['id']==saved.json['id'] for a in updated['activities']))
     def test_import(self):
         c=self.auth(0);blob=get(c,'backup').json
         self.assertEqual(post(c,'import',{'backup':blob,'preview':True}).json['count'],0)

@@ -17,7 +17,7 @@ public partial class Agenda : Form {
     string server,owner,profile;
     readonly string config=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Academia","servidor.txt");
     D session,agenda;
-    readonly Color ink=Color.FromArgb(23,49,76), blue=Color.FromArgb(31,83,143);
+    readonly Color ink=Color.FromArgb(23,49,76), blue=Color.FromArgb(35,88,177);
     static readonly string[] roles={"Estudiante","Docente","Tutor académico","Coordinación académica","Administrador"};
     [STAThread] public static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new Agenda());}
     public Agenda(){
@@ -46,9 +46,9 @@ public partial class Agenda : Form {
     }
     void Run(Action a){try{UseWaitCursor=true;a();}catch(Exception e){MessageBox.Show(this,e.Message,"Academia",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{UseWaitCursor=false;}}
     void Page(string title){Clear(body);AcceptButton=null;pageName=title;LayoutSurface();LabelText(title,22);}
-    void LabelText(string text,int size=10){body.Controls.Add(new Label{Text=text,AutoSize=true,MaximumSize=new Size(585,0),Font=new Font(size>=20?"Georgia":"Segoe UI",size,size>12?FontStyle.Bold:FontStyle.Regular),Margin=new Padding(3,8,3,4)});}
-    TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{BorderStyle=BorderStyle.FixedSingle,Width=360,Text=value,UseSystemPasswordChar=secret};body.Controls.Add(t);return t;}
-    ComboBox Choice(string label,IEnumerable<string> values){LabelText(label);var c=new ComboBox{Width=360,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};body.Controls.Add(c);Fill(c,values);return c;}
+    void LabelText(string text,int size=10){body.Controls.Add(new Label{Text=text,AutoSize=true,MaximumSize=new Size(585,0),Font=new Font(size>=17?"Segoe UI Semibold":"Segoe UI",size,size>12?FontStyle.Bold:FontStyle.Regular),Margin=new Padding(3,8,3,4)});}
+    TextBox Field(string label,bool secret=false,string value=""){LabelText(label);var t=new TextBox{BorderStyle=BorderStyle.FixedSingle,Width=360,Text=value,UseSystemPasswordChar=secret,AccessibleName=label,Margin=new Padding(3,3,3,8)};body.Controls.Add(t);return t;}
+    ComboBox Choice(string label,IEnumerable<string> values){LabelText(label);var c=new ComboBox{Width=360,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};StyleChoice(c,label);body.Controls.Add(c);Fill(c,values);return c;}
     static void Fill(ComboBox c,IEnumerable<string> values){c.Items.Clear();c.Items.AddRange(values.Cast<object>().ToArray());if(c.Items.Count>0)c.SelectedIndex=0;}
     Button Button(string text,Action a,bool side=false){var b=new Button{Text=text,AutoSize=true,MinimumSize=new Size(side?145:115,32),FlatStyle=FlatStyle.Flat,ForeColor=side?ink:Color.White,BackColor=side?menu.BackColor:blue,Margin=new Padding(3,5,3,3)};b.FlatAppearance.BorderSize=0;b.Click+=(x,y)=>Run(a);(side?menu:body).Controls.Add(b);StyleButton(b,side);return b;}
     void Login(){
@@ -75,7 +75,7 @@ public partial class Agenda : Form {
         profile=S(u,"perfil");
         bool administrator=Flag(u,"system_admin");
         bool academicCoordinator=S(u,"role")=="catalogo";
-        Clear(menu);menu.Controls.Add(new Label{AutoSize=true,Text="Agenda académica",Font=new Font("Georgia",13,FontStyle.Bold),Margin=new Padding(6,12,3,22)});
+        Clear(menu);menu.Controls.Add(new Label{AutoSize=true,Text="Agenda académica",Font=new Font("Segoe UI Semibold",13,FontStyle.Bold),Margin=new Padding(6,12,3,22)});
         if(administrator)Button("Personas",People,true);
         else if(academicCoordinator)Button("Solicitudes de malla",Reviews,true);
         else{Button("Hoy",Today,true);Button("Actividades",Home,true);Button("Calendario",Calendar,true);Button("Horario",Schedule,true);Button("Mi plan",Plan,true);}
@@ -191,12 +191,50 @@ public partial class Agenda : Form {
         Action<string> transition=action=>{Post("change","action",action,"id",S(a,"id"),"revision",a["revision"],"token",Guid.NewGuid().ToString(),"reason",reason.Text);Home();};
         if(deleted)Button("Restaurar",()=>transition("restore"));else{bool closed=Flag(a,"completed");Button(closed?"Reabrir":"Cerrar actividad",()=>transition(closed?"reopen":"complete"));Button("Mover a papelera",()=>transition("trash"));}}
         LabelText("Historial",14);foreach(var h in Rows(agenda["history"]).Where(x=>S(x,"recordId")==S(a,"id")))LabelText(S(h,"at")+" · "+S(h,"action")+"  "+S(h,"reason"));}
-    void Editor(D a){var subjects=Rows(agenda["subjects"]);if(subjects.Count==0){Plan();return;}Page(a==null?"Nueva actividad":"Editar actividad");
-        var title=Field("Título",false,S(a,"title"));var subject=Choice("Ramo",subjects.Select(x=>S(x,"name")));var kind=Choice("Tipo",new[]{"Prueba","Control","Trabajo","Presentación","Proyecto","Otra"});var priority=Choice("Prioridad",new[]{"Media","Alta","Baja"});
-        LabelText("Fecha y hora de entrega");var date=new DateTimePicker{Format=DateTimePickerFormat.Custom,CustomFormat="dd/MM/yyyy  HH:mm",Width=240,Value=DateTime.Today.AddDays(1).AddHours(9)};body.Controls.Add(date);
-        if(a!=null){subject.SelectedIndex=subjects.FindIndex(x=>S(x,"id")==S(a,"subject"));kind.SelectedItem=S(a,"type");priority.SelectedItem=S(a,"priority");date.Value=DateTime.Parse(S(a,"due"));}
-        var desc=Field("Descripción",false,S(a,"description"));var reminder=Field("Aviso opcional (AAAA-MM-DDTHH:mm)",false,S(a,"reminder"));var reason=a==null?null:Field("Motivo de la edición");
-        Button("Guardar actividad",()=>{Post("change","action",a==null?"new-activity":"edit-activity","id",S(a,"id"),"revision",a==null?0:a["revision"],"token",Guid.NewGuid().ToString(),"subject",S(subjects[subject.SelectedIndex],"id"),"title",title.Text,"due",date.Value.ToString("yyyy-MM-ddTHH:mm"),"priority",priority.Text,"type",kind.Text,"description",desc.Text,"reminder",reminder.Text,"reason",reason==null?"":reason.Text);Home();});}
+    List<D> ActivitySubjects(){
+        var plan=(D)Api("plan"+Query());
+        if(plan.ContainsKey("activity_subjects"))return Rows(plan["activity_subjects"]);
+        return Rows(agenda["subjects"]).Select(s=>Map("subject",S(s,"id"),"name",S(s,"name"))).ToList();
+    }
+    void Editor(D activity){
+        var subjects=ActivitySubjects();
+        if(activity!=null && !subjects.Any(s=>S(s,"subject")==S(activity,"subject"))){
+            var old=Rows(agenda["subjects"]).FirstOrDefault(s=>S(s,"id")==S(activity,"subject"));
+            if(old!=null)subjects.Insert(0,Map("subject",S(old,"id"),"name",S(old,"name")));
+        }
+        if(subjects.Count==0){Plan();return;}
+        Page(activity==null?"Nueva actividad":"Editar actividad");
+        var title=Field("Título",false,S(activity,"title"));
+        var subject=Choice("Ramo",subjects.Select(s=>S(s,"name")+(S(s,"term")==""?"":" · Semestre "+S(s,"term"))));
+        subject.SelectedIndex=activity==null?-1:subjects.FindIndex(s=>S(s,"subject")==S(activity,"subject"));
+        var kind=Choice("Tipo",new[]{"Prueba","Control","Trabajo","Presentación","Proyecto","Otra"});
+        var priority=Choice("Prioridad",new[]{"Media","Alta","Baja"});
+        LabelText("Fecha y hora de entrega");
+        var date=new DateTimePicker{Format=DateTimePickerFormat.Custom,CustomFormat="dd/MM/yyyy  HH:mm",
+            Width=260,Value=DateTime.Today.AddDays(1).AddHours(9)};
+        body.Controls.Add(date);
+        if(activity!=null){
+            kind.SelectedItem=S(activity,"type");
+            priority.SelectedItem=S(activity,"priority");
+            date.Value=DateTime.Parse(S(activity,"due"));
+        }
+        var description=Field("Descripción (opcional)",false,S(activity,"description"));
+        var reminder=Field("Aviso (opcional)",false,S(activity,"reminder"));
+        reminder.AccessibleDescription="Formato AAAA-MM-DDTHH:mm";
+        var reason=activity==null?null:Field("Motivo de la edición");
+        ArrangeEditor(title,subject,kind,priority,date,description,reminder);
+        Button("Guardar actividad",()=>{
+            if(subject.SelectedIndex<0)throw new Exception("Selecciona un ramo.");
+            var choice=subjects[subject.SelectedIndex];
+            Post("change","action",activity==null?"new-activity":"edit-activity",
+                "id",S(activity,"id"),"revision",activity==null?0:activity["revision"],"token",Guid.NewGuid().ToString(),
+                "subject",S(choice,"subject"),"course",S(choice,"course"),"title",title.Text,
+                "due",date.Value.ToString("yyyy-MM-ddTHH:mm"),"type",kind.Text,"priority",priority.Text,
+                "description",description.Text,"reminder",reminder.Text,"reason",reason==null?"":reason.Text);
+            Home();
+        });
+        Quiet(Button("Volver a actividades",Home));
+    }
     void Calendar(){RefreshAgenda();RenderMonth(DateTime.Today);}
     void RenderMonth(DateTime day){
         Page("Calendario");var first=new DateTime(day.Year,day.Month,1);var all=Rows(agenda["activities"]);

@@ -43,3 +43,5 @@ Al modificar una función, actualiza la guía que describe su uso. Si cambian la
 El acceso utiliza la tarjeta de dos columnas, el distintivo azul y la tipografía de títulos de la web. La ventana adapta la tarjeta al ancho disponible. El registro agrupa los campos en dos columnas y permite mostrar la contraseña. El tema claro u oscuro se guarda en el perfil local de Windows.
 
 Después de entrar, **Hoy** reúne las clases y próximas entregas. **Actividades** incluye la búsqueda y exportación. **Calendario** abre el mes y permite revisar las actividades de cada día. **Mi plan** reúne ramos, carreras y sedes. Administración dispone de una tabla de personas con búsqueda; Coordinación revisa solicitudes de malla. El diseño nativo se encuentra en [Interfaz.cs](Fuentes/Interfaz.cs).
+
+En **Nueva actividad**, el selector muestra los ramos de la malla del semestre elegido y los que ya tienes en la agenda. Si aún no eliges semestre, muestra los ramos disponibles de tu malla. Al guardar una actividad en un ramo nuevo, también se incorpora ese ramo. [Ver el formulario en tema oscuro](docs/actividad-windows.png).
