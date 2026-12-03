@@ -38,5 +38,5 @@ Abre /login e ingresa con tu RUT y contraseña. La agenda abre la pantalla corre
 
 ## Crear una cuenta de estudiante
 Abre /registro, completa tu RUT, nombre, correo y contraseña. El registro libre abre Mi plan para elegir institución y carrera. El código es opcional. Si hay una invitación vigente para el RUT, el registro queda pendiente hasta que Administración active la cuenta, incluso si dejas el código vacío. El RUT se comprueba por formato y módulo 11. La inscripción libre no certifica identidad ni matrícula institucional.
-Puedes inscribir asignaturas transcritas o agregar un ramo personal a tu agenda. El catálogo adicional incluye una selección de carreras SIES 2026 de Universidad de Chile, UC, Universidad de Concepción, Duoc UC y AIEP.
+En Mi plan elige institución, carrera, malla y semestre. Los ramos disponibles aparecen marcados y puedes ajustar la selección antes de guardarla. En los planes con malla pendiente puedes guardar la carrera. El catálogo adicional incluye una selección de carreras SIES 2026 de Universidad de Chile, UC, Universidad de Concepción, Duoc UC y AIEP.
 Para iniciar un servidor limpio con el archivo distribuido, configura AGENDA_DB con un destino nuevo y ejecuta `python gestionar.py restaurar RUTA/Web-Academia-Catalogo.sqlite3`. Después crea el primer administrador local.

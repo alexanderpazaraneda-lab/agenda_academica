@@ -15,7 +15,7 @@ URL=os.environ.get('PUBLIC_URL','http://127.0.0.1:8765').rstrip('/')
 if PROD and (not URL.startswith('https://') or not urlsplit(URL).hostname): raise ValueError('Configura PUBLIC_URL con HTTPS')
 app.config.update(MAX_CONTENT_LENGTH=1024*1024,TRUSTED_HOSTS=[urlsplit(URL).hostname])
 dummy=d.password_hash(secrets.token_urlsafe(24))
-API_READ=set('session carreras ofertas reviews planes plan shares agenda export.csv backup ics admin'.split())
+API_READ=set('session carreras ofertas reviews planes malla plan shares agenda export.csv backup ics admin'.split())
 API_WRITE=set('login register logout review resolve perfil enroll subject change slot import admin'.split())
 UI_PATHS={'','hoy','actividades','calendario','horario','plan','administracion','registro','catalogo','login'}
 ASSETS={'app.js','panel.js','style.css','favicon.svg'}
@@ -39,7 +39,7 @@ def invalid(e): return jsonify(error=str(e)),e.status
 def integrity(e): return jsonify(error='Registro duplicado o relación incompatible.'),409
 @app.get('/health')
 def health():
-    with closing(db()) as c: ok=c.execute('pragma user_version').fetchone()[0]==4
+    with closing(db()) as c: ok=c.execute('pragma user_version').fetchone()[0]==5
     return {'estado':'disponible' if ok else 'migración pendiente'},200 if ok else 503
 @app.get('/')
 @app.get('/<path:page>')
@@ -50,6 +50,38 @@ def frontend(page=''):
 def revision(c,id):
     return c.execute('select (select count(*) from history where activity_id=?)+(select count(*) from events where activity=?)',(id,id)).fetchone()[0]
 def rows(c,q,args=()):return [dict(x) for x in c.execute(q,args)]
+def curriculum(c,plan):
+    return rows(c,'select id,term,code,name from courses where plan=? order by term,rowid',(plan,))
+
+def enroll_course(c, owner, course):
+    existing=c.execute('select s.id from subjects s join enrollment e on e.subject=s.id where s.owner=? and e.course=? limit 1',(owner,course['id'])).fetchone()
+    if existing:
+        return existing['id']
+    sid=hashlib.sha256((owner+course['id']).encode()).hexdigest()
+    c.execute('insert into subjects values(?,?,?,?,?)',(sid,owner,course['name'],course['id'],''))
+    c.execute('insert into enrollment values(?,?)',(sid,course['id']))
+    return sid
+
+def choose_curriculum(c,owner,profile,b):
+    keys=[b.get(k) for k in ('plan','institution','career')]
+    if not all(isinstance(key,str) for key in keys) or not c.execute('select 1 from plans where id=? and institution=? and name=?',keys).fetchone():
+        raise d.DomainError('Selecciona institución, carrera y plan compatibles.')
+    plan=keys[0]
+    semester=b.get('semester',profile['semester'] if plan==profile['plan'] else None)
+    choices=b.get('courses',[])
+    if semester is not None and (type(semester) is not int or not 1<=semester<=24):
+        raise d.DomainError('Selecciona un semestre válido.')
+    if not isinstance(choices,list) or len(choices)>100 or not all(isinstance(x,str) for x in choices):
+        raise d.DomainError('Revisa los ramos seleccionados.')
+    courses=curriculum(c,plan)
+    available={x['id']:x for x in courses if x['term']==semester}
+    if (semester is not None and courses and not available) or set(choices)-available.keys():
+        raise d.DomainError('Selecciona ramos del semestre y de la malla elegidos.')
+    c.execute("update profiles set plan=?,semester=?,verification=case when plan=? then verification else 'Pendiente' end where user=?",(plan,semester,plan,owner))
+    for course_id in dict.fromkeys(choices):
+        enroll_course(c,owner,available[course_id])
+    return {'ok':True}
+
 def academic_role(p):
     return ('Administrador' if p['system_admin'] else 'Docente' if p['jefe'] else {'catalogo':'Coordinación académica','estudiante':'Estudiante','consulta':'Tutor académico'}[p['role']])
 
@@ -115,19 +147,25 @@ def api(op):
             decision=d.required(b,'decision','la decisión',250)
             if not c.execute('update reviews set resolution=?,reviewer=? where id=? and resolution is null',(decision,u['id'],b.get('id'))).rowcount:raise d.DomainError('Solicitud ya resuelta o inexistente.',409)
             return {'ok':True}
-        if op=='planes' and not post:return rows(c,'select id,institution,name,version from plans order by institution,name')
+        if op=='planes' and not post:
+            return rows(c,'select p.id,p.institution,p.name,p.version,exists(select 1 from courses k where k.plan=p.id) has_courses from plans p order by p.institution,p.name,has_courses desc,p.version')
+        if op=='malla' and not post:
+            plan_id=request.args.get('plan','')
+            if not c.execute('select 1 from plans where id=?',(plan_id,)).fetchone():
+                raise d.DomainError('Plan inexistente.',404)
+            return {'courses':curriculum(c,plan_id)}
         if op=='perfil' and post:
             if p['role']!='estudiante' or owner!=u['id']:raise d.DomainError('Permiso denegado.',403)
-            selected=c.execute('select * from plans where id=? and institution=? and name=?',(b.get('plan'),b.get('institution'),b.get('career'))).fetchone()
-            if not selected:raise d.DomainError('Selecciona institución, carrera y plan compatibles.')
-            c.execute("update profiles set plan=?, verification=case when plan=? then verification else 'Pendiente' end where user=?",(selected['id'],selected['id'],owner))
-            return {'ok':True}
+            return choose_curriculum(c,owner,p,b)
         if op=='register':raise d.DomainError('Solicita tu cuenta al encargado.',403)
         if post and p['role']!='estudiante':raise d.DomainError('Este rol tiene acceso de lectura.',403)
         d.check_access(c,u,owner,write=post)
         profile=c.execute('select * from profiles where user=?',(owner,)).fetchone()
         if op=='plan' and not post:
-            return {'plan':rows(c,'select * from plans where id=?',(profile['plan'],)), 'courses':rows(c,'select * from courses where plan=? order by term,name',(profile['plan'],)), 'verification':profile['verification']}
+            return {'plan':rows(c,'select * from plans where id=?',(profile['plan'],)),
+                    'courses':curriculum(c,profile['plan']), 'semester':profile['semester'],
+                    'enrolled':rows(c,'select e.course,e.subject from enrollment e join subjects s on s.id=e.subject where s.owner=?',(owner,)),
+                    'verification':profile['verification']}
         if op=='subject' and post:
             if not profile['plan']:raise d.DomainError('Elige tu carrera primero.')
             name=d.required(b,'name','el ramo',100)
@@ -138,11 +176,7 @@ def api(op):
         if op=='enroll' and post:
             course=c.execute('select * from courses where id=? and plan=?',(b.get('course'),profile['plan'])).fetchone()
             if not course:raise d.DomainError('Selecciona una asignatura de tu plan.')
-            sid=hashlib.sha256((owner+course['id']).encode()).hexdigest()
-            if not c.execute('select 1 from subjects where id=?',(sid,)).fetchone():
-                c.execute('insert into subjects values(?,?,?,?,?)',(sid,owner,course['name'],course['id'],''))
-                c.execute('insert into enrollment values(?,?)',(sid,course['id']))
-            return {'id':sid}
+            return {'id':enroll_course(c,owner,course)}
         if op=='shares' and not post:return d.grant_list(c,u)
         if op=='agenda' and not post:
             a=d.snapshot(c,u,owner)

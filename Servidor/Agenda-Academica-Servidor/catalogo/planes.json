@@ -400,5 +400,1116 @@
         "Formación Ciudadana"
       ]
     ]
+  },
+  {
+    "id": "uchile-derecho",
+    "institution": "UNIVERSIDAD DE CHILE",
+    "name": "DERECHO",
+    "version": "Plan de formación publicado",
+    "source": "https://derecho.uchile.cl/carreras/4997/derecho",
+    "courses": [
+      [
+        1,
+        "",
+        "Introducción al Derecho I"
+      ],
+      [
+        1,
+        "",
+        "Historia del Derecho I"
+      ],
+      [
+        1,
+        "",
+        "Filosofía de la Moral"
+      ],
+      [
+        1,
+        "",
+        "Introducción a la Economía"
+      ],
+      [
+        1,
+        "",
+        "Electivo abierto"
+      ],
+      [
+        1,
+        "",
+        "Curso libre"
+      ],
+      [
+        2,
+        "",
+        "Introducción al Derecho II"
+      ],
+      [
+        2,
+        "",
+        "Historia del Derecho II"
+      ],
+      [
+        2,
+        "",
+        "Derecho Civil I"
+      ],
+      [
+        2,
+        "",
+        "Derecho Constitucional I"
+      ],
+      [
+        2,
+        "",
+        "Área especializada de Derecho Económico"
+      ],
+      [
+        2,
+        "",
+        "Electivo abierto"
+      ],
+      [
+        2,
+        "",
+        "Curso de Formación General"
+      ],
+      [
+        3,
+        "",
+        "Derecho Procesal I"
+      ],
+      [
+        3,
+        "",
+        "Derecho Civil II"
+      ],
+      [
+        3,
+        "",
+        "Derecho Internacional Público"
+      ],
+      [
+        3,
+        "",
+        "Derecho Constitucional II"
+      ],
+      [
+        3,
+        "",
+        "Electivo abierto"
+      ],
+      [
+        3,
+        "",
+        "Curso libre"
+      ],
+      [
+        3,
+        "",
+        "Inglés nivel 1"
+      ],
+      [
+        4,
+        "",
+        "Derecho Procesal II"
+      ],
+      [
+        4,
+        "",
+        "Derecho Civil III"
+      ],
+      [
+        4,
+        "",
+        "Derecho Penal I"
+      ],
+      [
+        4,
+        "",
+        "Derecho Constitucional III"
+      ],
+      [
+        4,
+        "",
+        "Regulación de Mercados"
+      ],
+      [
+        4,
+        "",
+        "Área especializada de Derechos Humanos"
+      ],
+      [
+        4,
+        "",
+        "Inglés nivel 2"
+      ],
+      [
+        5,
+        "",
+        "Derecho Procesal III"
+      ],
+      [
+        5,
+        "",
+        "Derecho Civil IV"
+      ],
+      [
+        5,
+        "",
+        "Derecho Penal II"
+      ],
+      [
+        5,
+        "",
+        "Derecho Ambiental, de los Recursos Naturales y de la Sustentabilidad"
+      ],
+      [
+        5,
+        "",
+        "Derecho del Trabajo I"
+      ],
+      [
+        5,
+        "",
+        "Área especializada de Derecho Económico"
+      ],
+      [
+        5,
+        "",
+        "Inglés nivel 3"
+      ],
+      [
+        6,
+        "",
+        "Derecho Procesal IV"
+      ],
+      [
+        6,
+        "",
+        "Derecho Civil V"
+      ],
+      [
+        6,
+        "",
+        "Derecho Penal III"
+      ],
+      [
+        6,
+        "",
+        "Derecho Administrativo I"
+      ],
+      [
+        6,
+        "",
+        "Derecho del Trabajo II"
+      ],
+      [
+        6,
+        "",
+        "Curso libre"
+      ],
+      [
+        6,
+        "",
+        "Inglés nivel 4"
+      ],
+      [
+        7,
+        "",
+        "Derecho Civil VI"
+      ],
+      [
+        7,
+        "",
+        "Derecho Administrativo II"
+      ],
+      [
+        7,
+        "",
+        "Derecho Comercial I"
+      ],
+      [
+        7,
+        "",
+        "Derecho de la Seguridad Social"
+      ],
+      [
+        7,
+        "",
+        "Área especializada de Derecho Procesal"
+      ],
+      [
+        7,
+        "",
+        "Área especializada de Ciencias Penales"
+      ],
+      [
+        7,
+        "",
+        "Inglés nivel 5"
+      ],
+      [
+        8,
+        "",
+        "Taller de Memoria I"
+      ],
+      [
+        8,
+        "",
+        "Derecho Civil VII"
+      ],
+      [
+        8,
+        "",
+        "Derecho Comercial II"
+      ],
+      [
+        8,
+        "",
+        "Área especializada de Derecho Internacional"
+      ],
+      [
+        8,
+        "",
+        "Área especializada de Ciencias del Derecho"
+      ],
+      [
+        8,
+        "",
+        "Electivo abierto"
+      ],
+      [
+        9,
+        "",
+        "Taller de Memoria II"
+      ],
+      [
+        9,
+        "",
+        "Clínicas Jurídicas"
+      ],
+      [
+        9,
+        "",
+        "Derecho Tributario"
+      ],
+      [
+        9,
+        "",
+        "Derecho Comercial III"
+      ],
+      [
+        9,
+        "",
+        "Área especializada de Derecho Privado"
+      ],
+      [
+        9,
+        "",
+        "Curso de Formación General"
+      ],
+      [
+        10,
+        "",
+        "Taller Integrado de Resolución de Casos"
+      ],
+      [
+        10,
+        "",
+        "Clínicas Jurídicas especializadas"
+      ],
+      [
+        10,
+        "",
+        "Derecho Internacional Privado"
+      ],
+      [
+        10,
+        "",
+        "Profesión Jurídica"
+      ],
+      [
+        10,
+        "",
+        "Electivo abierto"
+      ]
+    ]
+  },
+  {
+    "id": "uchile-psicologia",
+    "institution": "UNIVERSIDAD DE CHILE",
+    "name": "PSICOLOGIA",
+    "version": "Plan de formación publicado",
+    "source": "https://facso.uchile.cl/pregrado/carreras/psicologia",
+    "courses": [
+      [
+        1,
+        "",
+        "Filosofía"
+      ],
+      [
+        1,
+        "",
+        "Psicología"
+      ],
+      [
+        1,
+        "",
+        "Métodos de la Investigación Social"
+      ],
+      [
+        1,
+        "",
+        "Historia Social de Chile"
+      ],
+      [
+        1,
+        "",
+        "Psicobiología"
+      ],
+      [
+        1,
+        "",
+        "Curso Transversal FACSO I"
+      ],
+      [
+        1,
+        "",
+        "Inglés I"
+      ],
+      [
+        2,
+        "",
+        "Epistemología de las Ciencias Sociales"
+      ],
+      [
+        2,
+        "",
+        "Psicología de la Personalidad"
+      ],
+      [
+        2,
+        "",
+        "Procesos Psicológicos Básicos"
+      ],
+      [
+        2,
+        "",
+        "Estadística I"
+      ],
+      [
+        2,
+        "",
+        "Procesos Básicos de Aprendizaje"
+      ],
+      [
+        2,
+        "",
+        "CFG"
+      ],
+      [
+        2,
+        "",
+        "Inglés II"
+      ],
+      [
+        3,
+        "",
+        "Teorías y Sistemas Psicológicos"
+      ],
+      [
+        3,
+        "",
+        "Psicopatología"
+      ],
+      [
+        3,
+        "",
+        "Psicología del Desarrollo I"
+      ],
+      [
+        3,
+        "",
+        "Estadística II"
+      ],
+      [
+        3,
+        "",
+        "Psicología Social I"
+      ],
+      [
+        3,
+        "",
+        "Neurofisiología"
+      ],
+      [
+        3,
+        "",
+        "Curso Transversal FACSO II"
+      ],
+      [
+        3,
+        "",
+        "Inglés III"
+      ],
+      [
+        4,
+        "",
+        "Introducción a la Evaluación Psicológica"
+      ],
+      [
+        4,
+        "",
+        "Psiquiatría"
+      ],
+      [
+        4,
+        "",
+        "Psicología del Desarrollo II"
+      ],
+      [
+        4,
+        "",
+        "Metodología Cualitativa"
+      ],
+      [
+        4,
+        "",
+        "Psicología Social II"
+      ],
+      [
+        4,
+        "",
+        "Neurociencia Cognitiva"
+      ],
+      [
+        4,
+        "",
+        "Curso Artístico /Deportivo"
+      ],
+      [
+        4,
+        "",
+        "Inglés IV"
+      ],
+      [
+        5,
+        "",
+        "Psicología del Trabajo y las Organizaciones"
+      ],
+      [
+        5,
+        "",
+        "Psicología Clínica"
+      ],
+      [
+        5,
+        "",
+        "Psicología Educacional"
+      ],
+      [
+        5,
+        "",
+        "Psicología Jurídica"
+      ],
+      [
+        5,
+        "",
+        "Psicología Comunitaria"
+      ],
+      [
+        6,
+        "",
+        "Cursos Optativos"
+      ],
+      [
+        6,
+        "",
+        "Curso Transversal FACSO III"
+      ],
+      [
+        7,
+        "",
+        "Seminario de Grado I"
+      ],
+      [
+        7,
+        "",
+        "Cursos Optativos"
+      ],
+      [
+        7,
+        "",
+        "Curso Transversal FACSO IV"
+      ],
+      [
+        8,
+        "",
+        "Seminario de Grado II"
+      ],
+      [
+        8,
+        "",
+        "Cursos Optativos"
+      ],
+      [
+        9,
+        "",
+        "Práctica Profesional I"
+      ],
+      [
+        9,
+        "",
+        "Seminario de Práctica I"
+      ],
+      [
+        9,
+        "",
+        "Cursos de Formación Profesional"
+      ],
+      [
+        10,
+        "",
+        "Práctica Profesional II"
+      ],
+      [
+        10,
+        "",
+        "Seminario de Práctica II"
+      ],
+      [
+        10,
+        "",
+        "Cursos de Formación Profesional"
+      ]
+    ]
+  },
+  {
+    "id": "uchile-enfermeria",
+    "institution": "UNIVERSIDAD DE CHILE",
+    "name": "ENFERMERIA",
+    "version": "Decreto 2026 · semestres 1 a 8",
+    "source": "https://facso.uchile.cl/carreras/5010/enfermeria",
+    "courses": [
+      [
+        1,
+        "",
+        "Química general y orgánica"
+      ],
+      [
+        1,
+        "",
+        "Biología y genética"
+      ],
+      [
+        1,
+        "",
+        "Matemáticas"
+      ],
+      [
+        1,
+        "",
+        "Salud y sociedad"
+      ],
+      [
+        1,
+        "",
+        "Educación y Enfermería"
+      ],
+      [
+        1,
+        "",
+        "Disciplina y profesión de Enfermería"
+      ],
+      [
+        1,
+        "",
+        "Formación general I"
+      ],
+      [
+        2,
+        "",
+        "Bioquímica del metabolismo humano"
+      ],
+      [
+        2,
+        "",
+        "Anatomía"
+      ],
+      [
+        2,
+        "",
+        "Histología y embriología"
+      ],
+      [
+        2,
+        "",
+        "Física"
+      ],
+      [
+        2,
+        "",
+        "Salud, medio ambiente y sustentabilidad"
+      ],
+      [
+        2,
+        "",
+        "Bases del cuidado de Enfermería"
+      ],
+      [
+        2,
+        "",
+        "Inglés I"
+      ],
+      [
+        3,
+        "",
+        "Farmacología I"
+      ],
+      [
+        3,
+        "",
+        "Fisiología general"
+      ],
+      [
+        3,
+        "",
+        "Psicología general y del desarrollo"
+      ],
+      [
+        3,
+        "",
+        "Educación para la salud"
+      ],
+      [
+        3,
+        "",
+        "Inglés II"
+      ],
+      [
+        3,
+        "",
+        "Salud pública y epidemiología I"
+      ],
+      [
+        3,
+        "",
+        "Enfermería, salud y género"
+      ],
+      [
+        4,
+        "",
+        "Fisiología de sistema"
+      ],
+      [
+        4,
+        "",
+        "Farmacología II"
+      ],
+      [
+        4,
+        "",
+        "Fisiopatología general"
+      ],
+      [
+        4,
+        "",
+        "Microbiología"
+      ],
+      [
+        4,
+        "",
+        "Salud pública y epidemiología II"
+      ],
+      [
+        4,
+        "",
+        "Inglés III"
+      ],
+      [
+        4,
+        "",
+        "Cuidados de enfermería aplicados"
+      ],
+      [
+        5,
+        "",
+        "Investigación en salud y metodologías cuantitativas"
+      ],
+      [
+        5,
+        "",
+        "Enfermería de la adultez y vejez I"
+      ],
+      [
+        5,
+        "",
+        "Educación interprofesional y práctica colaborativa I"
+      ],
+      [
+        5,
+        "",
+        "Enfermería en salud ocupacional"
+      ],
+      [
+        5,
+        "",
+        "Ética en salud"
+      ],
+      [
+        6,
+        "",
+        "Gestión y liderazgo en salud I"
+      ],
+      [
+        6,
+        "",
+        "Metodología en investigación cualitativas"
+      ],
+      [
+        6,
+        "",
+        "Enfermería en la adultez y vejez II"
+      ],
+      [
+        6,
+        "",
+        "Formación General II"
+      ],
+      [
+        6,
+        "",
+        "Enfermería en emergencias sanitarias y desastres"
+      ],
+      [
+        6,
+        "",
+        "Enfermería en salud mental I"
+      ],
+      [
+        7,
+        "",
+        "Gestión y liderazgo en salud II"
+      ],
+      [
+        7,
+        "",
+        "Proyecto de investigación I"
+      ],
+      [
+        7,
+        "",
+        "Enfermería de la niñez y adolescencia I"
+      ],
+      [
+        7,
+        "",
+        "Formación General III"
+      ],
+      [
+        7,
+        "",
+        "Enfermería en cuidados complejos en atención primaria de salud"
+      ],
+      [
+        7,
+        "",
+        "Enfermería en salud mental II"
+      ],
+      [
+        8,
+        "",
+        "Proyecto de investigación II"
+      ],
+      [
+        8,
+        "",
+        "Enfermería en cuidados críticos y urgencias"
+      ],
+      [
+        8,
+        "",
+        "Educación interprofesional y práctica colaborativa II"
+      ],
+      [
+        8,
+        "",
+        "Enfermería de la niñez y adolescencia II"
+      ],
+      [
+        8,
+        "",
+        "Enfermería en cuidados al final de la vida"
+      ]
+    ]
+  },
+  {
+    "id": "uchile-computacion",
+    "institution": "UNIVERSIDAD DE CHILE",
+    "name": "Ingeniería Civil en Computación",
+    "version": "Malla 2019",
+    "source": "https://fau.uchile.cl/carreras/4971/ingenieria-civil-en-computacion",
+    "courses": [
+      [
+        1,
+        "MA1001",
+        "INTRODUCCIÓN AL CÁLCULO"
+      ],
+      [
+        1,
+        "MA1101",
+        "INTRODUCCIÓN AL ÁLGEBRA"
+      ],
+      [
+        1,
+        "FI1000",
+        "INTRODUCCIÓN A LA FÍSICA CLÁSICA"
+      ],
+      [
+        1,
+        "CC1000",
+        "HERRAMIENTAS COMPUTACIONALES PARA INGENIERÍA Y CIENCIAS"
+      ],
+      [
+        1,
+        "CD1100",
+        "DESAFÍOS DE INNOVACIÓN EN INGENIERÍA Y CIENCIAS"
+      ],
+      [
+        1,
+        "BT1211",
+        "APLICACIONES DE LA BIOLOGÍA A LA INGENIERÍA Y CIENCIAS"
+      ],
+      [
+        2,
+        "MA1002",
+        "CÁLCULO DIFERENCIAL E INTEGRAL"
+      ],
+      [
+        2,
+        "MA1102",
+        "ÁLGEBRA LINEAL"
+      ],
+      [
+        2,
+        "FI1100",
+        "INTRODUCCIÓN A LA FÍSICA MODERNA"
+      ],
+      [
+        2,
+        "CC1002",
+        "INTRODUCCIÓN A LA PROGRAMACIÓN"
+      ],
+      [
+        2,
+        "CD1201",
+        "PROYECTO DE INNOVACIÓN EN INGENIERÍA Y CIENCIAS"
+      ],
+      [
+        2,
+        "EH/EI/FG/DR/FT",
+        "CURSOS DE FORMACIÓN GENERAL, HUMANISTAS, IDIOMAS Y DEPORTES"
+      ],
+      [
+        3,
+        "MA2001",
+        "CÁLCULO EN VARIAS VARIABLES"
+      ],
+      [
+        3,
+        "MA2601",
+        "ECUACIONES DIFERENCIALES ORDINARIAS"
+      ],
+      [
+        3,
+        "FI2003",
+        "MÉTODOS EXPERIMENTALES"
+      ],
+      [
+        3,
+        "FI2001",
+        "MECÁNICA"
+      ],
+      [
+        3,
+        "IQ2211",
+        "QUÍMICA"
+      ],
+      [
+        4,
+        "IN2201",
+        "ECONOMÍA"
+      ],
+      [
+        4,
+        "MA2002",
+        "CÁLCULO AVANZADO Y APLICACIONES"
+      ],
+      [
+        4,
+        "FI2002",
+        "ELECTROMAGNETISMO"
+      ],
+      [
+        4,
+        "FI2004/IQ2212",
+        "TERMODINÁMICA / TERMODINÁMICA QUÍMICA"
+      ],
+      [
+        4,
+        "CD2201",
+        "MÓDULO INTERDISCIPLINARIO"
+      ],
+      [
+        4,
+        "EH/EI/FG/DR/FT",
+        "CURSOS DE FORMACIÓN GENERAL, HUMANISTAS, IDIOMAS Y DEPORTES"
+      ],
+      [
+        5,
+        "MA3403",
+        "PROBABILIDADES Y ESTADÍSTICA"
+      ],
+      [
+        5,
+        "CC3501",
+        "MODELACIÓN Y COMPUTACIÓN GRÁFICA PARA INGENIEROS"
+      ],
+      [
+        5,
+        "CC3001",
+        "ALGORITMOS Y ESTRUCTURAS DE DATOS"
+      ],
+      [
+        5,
+        "CC3101",
+        "MATEMÁTICAS DISCRETAS PARA LA COMPUTACIÓN"
+      ],
+      [
+        5,
+        "",
+        "FORMACIÓN INTEGRAL"
+      ],
+      [
+        6,
+        "CC3201",
+        "BASES DE DATOS"
+      ],
+      [
+        6,
+        "CC3002",
+        "METODOLOGÍAS DE DISEÑO Y PROGRAMACIÓN"
+      ],
+      [
+        6,
+        "CC3102",
+        "TEORÍA DE LA COMPUTACIÓN"
+      ],
+      [
+        6,
+        "CC3301",
+        "PROGRAMACIÓN DE SOFTWARE DE SISTEMAS"
+      ],
+      [
+        6,
+        "",
+        "ELECTIVO"
+      ],
+      [
+        7,
+        "CC5205",
+        "MINERÍA DE DATOS"
+      ],
+      [
+        7,
+        "CC4401",
+        "INGENIERÍA DE SOFTWARE"
+      ],
+      [
+        7,
+        "CC4102",
+        "DISEÑO Y ANÁLISIS DE ALGORITMOS"
+      ],
+      [
+        7,
+        "CC4302",
+        "SISTEMAS OPERATIVOS"
+      ],
+      [
+        7,
+        "",
+        "ELECTIVO"
+      ],
+      [
+        7,
+        "CC4901",
+        "PRÁCTICA PROFESIONAL I"
+      ],
+      [
+        8,
+        "CC4402",
+        "FORMULACIÓN, EVALUACIÓN Y GESTIÓN DE PROYECTOS"
+      ],
+      [
+        8,
+        "CC4101",
+        "LENGUAJES DE PROGRAMACIÓN"
+      ],
+      [
+        8,
+        "CC4303",
+        "REDES"
+      ],
+      [
+        8,
+        "",
+        "ELECTIVOS"
+      ],
+      [
+        9,
+        "",
+        "ELECTIVOS DE ESPECIALIDAD"
+      ],
+      [
+        9,
+        "",
+        "NÚCLEO GESTIÓN PARA INGENIEROS"
+      ],
+      [
+        9,
+        "",
+        "FORMACIÓN INTEGRAL DE ESPECIALIDAD"
+      ],
+      [
+        9,
+        "CC5901",
+        "PRÁCTICA PROFESIONAL II"
+      ],
+      [
+        10,
+        "",
+        "ELECTIVOS DE ESPECIALIDAD"
+      ],
+      [
+        10,
+        "CC5402",
+        "PROYECTO DE SOFTWARE"
+      ],
+      [
+        10,
+        "CC6907",
+        "INTRODUCCIÓN AL TRABAJO DE TÍTULO"
+      ],
+      [
+        11,
+        "",
+        "ELECTIVO DE ESPECIALIDAD"
+      ],
+      [
+        11,
+        "CC6919",
+        "TRABAJO DE TÍTULO"
+      ]
+    ]
   }
 ]

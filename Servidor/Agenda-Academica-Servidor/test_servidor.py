@@ -66,7 +66,7 @@ class Agenda(unittest.TestCase):
         load_catalog()
         with closing(db()) as c,c:
             self.assertEqual(c.execute('select count(*) from offers').fetchone()[0],1454)
-            self.assertEqual(c.execute("select count(*) from plans where institution not in ('CFT INACAP','IP INACAP')").fetchone()[0],30)
+            self.assertEqual(c.execute("select count(*) from plans where institution not in ('CFT INACAP','IP INACAP')").fetchone()[0],34)
         a=self.auth(0);self.assertEqual(post(a,'enroll',{'course':'otro-plan'}).status_code,400)
     def test_lifecycle(self):
         a=self.auth(2)
@@ -173,6 +173,29 @@ class Agenda(unittest.TestCase):
         self.assertEqual(post(guest,'perfil',dict(plan=plan['id'],career=plan['name'],institution=plan['institution'])).status_code,200)
         sid=post(guest,'subject',dict(name='Ramo de prueba')).json['id']
         self.assertEqual(post(guest,'change',dict(action='new-activity',token='ensayo-estudiante',subject=sid,type='Prueba',priority='Alta',title='Control',due='2027-05-14T10:00')).status_code,200)
+    def test_load_curriculum_by_semester(self):
+        student=self.auth(3)
+        plan_id='uchile-derecho'
+        malla=get(student,'malla?plan='+plan_id).json['courses']
+        first=[row['id'] for row in malla if row['term']==1]
+        second=[row['id'] for row in malla if row['term']==2]
+        self.assertGreater(len(first),1)
+        selection=dict(plan=plan_id,institution='UNIVERSIDAD DE CHILE',career='DERECHO',semester=1,courses=first)
+        self.assertEqual(post(student,'perfil',dict(selection,courses=first+second)).status_code,400)
+        self.assertEqual(get(student,'plan').json['plan'][0]['id'],'cft-b5-2023')
+        previous=get(student,'agenda').json
+        for _ in range(2):
+            self.assertEqual(post(student,'perfil',selection).status_code,200)
+        result=get(student,'plan').json
+        self.assertEqual(result['semester'],1)
+        self.assertEqual(sum(row['course'] in first for row in result['enrolled']),len(first))
+        self.assertEqual(post(student,'perfil',dict(selection,semester=2,courses=second[:1])).status_code,200)
+        result=get(student,'plan').json
+        self.assertEqual(result['semester'],2)
+        self.assertEqual(sum(row['course'] in second for row in result['enrolled']),1)
+        agenda=get(student,'agenda').json
+        self.assertEqual(agenda['slots'],previous['slots'])
+        self.assertTrue({s['id'] for s in previous['subjects']} <= {s['id'] for s in agenda['subjects']})
     def test_import(self):
         c=self.auth(0);blob=get(c,'backup').json
         self.assertEqual(post(c,'import',{'backup':blob,'preview':True}).json['count'],0)

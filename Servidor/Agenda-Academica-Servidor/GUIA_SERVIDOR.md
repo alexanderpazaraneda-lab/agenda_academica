@@ -12,7 +12,7 @@ docker compose run --rm agenda python gestionar.py administrador
 docker compose up -d
 docker compose ps
 ~~~
-El volumen agenda_datos permanece en las actualizaciones. Evita eliminarlo. No inicialices cuentas de demostración en producción. El administrador local gestiona invitaciones, cuentas y perfiles. La migración al esquema 4 conserva cuentas existentes. El comando administrador crea una cuenta nueva con privilegios explícitos. El operador autorizado puede crear estudiantes con python gestionar.py matricular. Debe verificar la matrícula fuera del sistema e ingresar su referencia. El DV por sí solo no verifica matrícula.
+El volumen agenda_datos permanece en las actualizaciones. Evita eliminarlo. No inicialices cuentas de demostración en producción. El administrador local gestiona invitaciones, cuentas y perfiles. La migración al esquema 5 conserva cuentas existentes. El comando administrador crea una cuenta nueva con privilegios explícitos. El operador autorizado puede crear estudiantes con python gestionar.py matricular. Debe verificar la matrícula fuera del sistema e ingresar su referencia. El DV por sí solo no verifica matrícula.
 
 ## Sin Docker
 Usa los comandos del README con un entorno virtual. Para producción establece AGENDA_ENV=production, PUBLIC_URL con el origen HTTPS definitivo, AGENDA_DB con ruta absoluta en disco persistente, BIND=127.0.0.1 y PORT con el puerto interno. Ejecuta migrar y catalogo, crea un administrador y configura el supervisor del sistema para lanzar el Python del entorno con gestionar.py servir, desde la carpeta del código, bajo una cuenta de servicio con permisos sobre los datos. Waitress sirve las peticiones. El puerto y el origen se ajustan al arrancar.
@@ -33,7 +33,3 @@ El proxy conserva Host. La aplicación valida el host y los POST con cabecera de
 4. Al revertir una migración incompatible, vuelve al código previo y a la base respaldada correspondiente. Las escrituras posteriores al respaldo no estarán en esa copia. Conserva la base actual y pide confirmación al operador antes del cambio.
 
 Para migrar V3, respalda su base y usa restaurar en el destino nuevo. Los usuarios previos conservan su acceso por correo y el hash PBKDF2 anterior. Las cuentas nuevas usan Argon2id. La asignación de matrículas y equivalencias históricas requiere revisión. No importes cuentas ni permisos desde JSON del navegador.
-
-
-
-

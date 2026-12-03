@@ -1,0 +1,1 @@
+ALTER TABLE profiles ADD COLUMN semester INTEGER CHECK(semester BETWEEN 1 AND 24);

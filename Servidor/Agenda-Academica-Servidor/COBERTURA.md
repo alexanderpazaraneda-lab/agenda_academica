@@ -10,3 +10,11 @@ Corte de consulta: 2 de diciembre de 2026.
 ## Ampliación del catálogo
 Se añadieron 30 combinaciones de institución y carrera que reúnen 290 ofertas vigentes en cinco instituciones, usando la misma planilla SIES 2026 y filtrando pregrado con estudiantes nuevos. La selección prioriza familias con alta matrícula de primer año según el informe SIES 2025, páginas 22–23. Los registros adicionales identifican oferta, sede y jornada. Las asignaturas personales quedan en la agenda del estudiante y no forman parte de una malla oficial.
 Fuente de matrícula: https://mifuturo.cl/wp-content/uploads/2025/07/Informe_Matricula_2025_SIES.pdf
+
+## Mallas disponibles para selección por semestre
+
+Se incorporaron 215 entradas de la Universidad de Chile. Derecho tiene 65 ramos o bloques en 10 semestres. Psicología tiene 48 en 10 semestres. Ingeniería Civil en Computación tiene 52 en 11 semestres del plan 2019. Enfermería tiene 50 en los primeros ocho semestres del decreto de 2026. La fuente publica las prácticas de noveno y décimo en conjunto, por lo que quedan pendientes de asignación por semestre. Si una malla repite un bloque electivo con el mismo nombre en el mismo semestre, se muestra una entrada para ese bloque.
+
+Fuentes oficiales: [Derecho](https://derecho.uchile.cl/carreras/4997/derecho), [Psicología](https://facso.uchile.cl/pregrado/carreras/psicologia), [Ingeniería Civil en Computación](https://fau.uchile.cl/carreras/4971/ingenieria-civil-en-computacion) y [Enfermería](https://facso.uchile.cl/carreras/5010/enfermeria).
+
+El catálogo incluye 290 entradas curriculares en siete versiones de plan. Para las demás fichas, la interfaz permite guardar la carrera y muestra que los ramos están pendientes de carga.

@@ -53,11 +53,78 @@ function render(){
  if(page==='actividades'){body=`<div class="bar"><label>Buscar<input id="q" value="${esc(term)}"></label><label>Estado<select id="filter"><option value="">Todas</option><option value="pending">Pendientes</option><option value="closed">Cerradas</option><option value="trash">Papelera</option></select></label></div><div id="list"></div><div class="bar"><a href="/api/ics?owner=${encodeURIComponent(owner)}">Exportar ICS</a><a href="/api/backup?owner=${encodeURIComponent(owner)}">Respaldo JSON</a>${data.write?btn('Importar respaldo','import'):''}</div>`}
  if(page==='horario')body=classes(data.slots)+(data.write?(data.subjects.length?btn('Agregar clase','slot:0'):btn('Elegir mis ramos','nav:plan')):'');
  if(page==='calendario')body=calendar();
- if(page==='plan'){const p=plan.plan[0];body=`<h2>${esc(p?.name||'Sin plan asignado')}</h2><p>${esc(institutionLabel(p?.institution))} · ${esc(plan.verification)}</p>${p?`<a href="${esc(p.source)}" target="_blank" rel="noopener">Fuente oficial</a> · ${esc(p.version)}`:''}${data.write?btn("Elegir carrera y plan","chooseplan"):""}${p&&!plan.courses.length?"<p>Todavía no tenemos una malla transcrita para esta ficha. Puedes consultar la fuente oficial.</p>":""}<h2>Mis asignaturas</h2>${p&&data.write?btn('Agregar ramo personal','personal'):''}${data.subjects.map(s=>'<p>'+esc(s.name)+'</p>').join('')}${data.write&&plan.courses.length?`<label>Asignatura del plan<select id="course">${plan.courses.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · período ${c.term}</option>`).join('')}</select></label>${btn('Inscribir asignatura','enroll')}`:''}<details><summary>Explorar carreras y sedes</summary><label>Buscar en el directorio de admisión<input id="catalogq"></label>${btn('Ver todas las carreras','catalog')}<section id="directory"></section><h2>Ofertas por sede · SIES 2026</h2><label>Buscar carrera o sede<input id="offerq"></label>${btn('Buscar ofertas','offers')}<div id="offers"></div></details>`}
+ if(page==='plan'){
+   const selected=plan.plan[0];
+   const enrolled=new Set(plan.enrolled.map(item=>item.course));
+   const courses=plan.courses.filter(course=>course.term===plan.semester && enrolled.has(course.id));
+   body=`<h2>${esc(selected?.name||'Elige tu carrera')}</h2>
+     ${selected?`<p>${esc(selected.institution)} · ${esc(selected.version)}${plan.semester?' · Semestre '+plan.semester:''}</p><p><a href="${esc(selected.source)}" target="_blank" rel="noopener">Fuente oficial</a></p>`:''}
+     ${data.write?btn(selected?'Cambiar carrera o semestre':'Elegir carrera y semestre','chooseplan','primary'):''}
+     ${selected&&!plan.courses.length?'<p>Los ramos de esta malla están pendientes de carga.</p>':''}
+     ${selected&&plan.semester?`<h2>Ramos del semestre ${plan.semester}</h2>${courses.length?'<ul>'+courses.map(c=>'<li>'+esc(c.name)+'</li>').join('')+'</ul>':'<p>Sin ramos agregados a este semestre.</p>'}`:''}
+     ${data.subjects.length?`<details><summary>Todos mis ramos (${data.subjects.length})</summary><ul>${data.subjects.map(x=>'<li>'+esc(x.name)+'</li>').join('')}</ul></details>`:''}
+     <details><summary>Explorar carreras y sedes</summary><label>Buscar en el directorio de admisión<input id="catalogq"></label>${btn('Ver todas las carreras','catalog')}<section id="directory"></section><h2>Ofertas por sede · SIES 2026</h2><label>Buscar carrera o sede<input id="offerq"></label>${btn('Buscar ofertas','offers')}<div id="offers"></div></details>`;
+ }
+
  const context=session.user.role==='consulta'?'<label>Agenda del estudiante'+options('assigned',session.agendas.map(a=>[a.id,a.name]),owner)+'</label>':'';
  app.innerHTML=`<div class="pagehead"><div>${page==='hoy'?'<p class="dateline">'+new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',weekday:'long',day:'numeric',month:'long'}).format(new Date())+'</p>':''}<h1>${pages[page]}</h1></div>${data.write&&['actividades','hoy'].includes(page)?(data.subjects.length?btn('Nueva actividad','new','primary'):btn('Elegir mis ramos','nav:plan','primary')):''}</div>${context}<section class="${page==='hoy'?'daygrid':'card'}">${body}</section><p role="alert" id="error"></p>`;
  const assigned=app.querySelector('[name=assigned]');if(assigned)assigned.onchange=async()=>{owner=assigned.value;try{await refresh()}catch(x){showError(x)}};
  if(page==='actividades'){const q=document.querySelector('#q'),f=document.querySelector('#filter');f.value=filter;const update=()=>{term=q.value;filter=f.value;document.querySelector('#list').innerHTML=rows((filter==='trash'?data.trash:data.activities).filter(a=>a.title.toLocaleLowerCase().includes(term.toLocaleLowerCase())&&(filter==='closed'?a.completed:filter==='pending'?!a.completed:true)))};q.oninput=f.onchange=update;update()}
+}
+async function choosePlan(){
+ const plans=await api('planes'), currentPlan=plan.plan[0];
+ popup(`<h2>Carrera y semestre</h2><label>Institución<select name="institution"></select></label>
+   <label>Carrera<select name="career"></select></label><label>Malla<select name="plan"></select></label>
+   <label>Semestre<select name="semester"></select></label>
+   <fieldset id="curriculum"><legend>Ramos del semestre</legend><div></div></fieldset>
+   <button class="primary" disabled>Guardar plan y ramos</button>`);
+ form.dataset.op='perfil';
+ const {institution,career,plan:version,semester}=form.elements;
+ const submit=form.querySelector('.primary'), list=form.querySelector('#curriculum div');
+ const fill=(select,entries)=>select.replaceChildren(...entries.map(([value,label])=>new Option(label,value)));
+ const unique=values=>[...new Set(values)].map(value=>[value,value]);
+ let courses=[], request=0;
+ function renderCourses(){
+   const term=Number(semester.value);
+   list.innerHTML=courses.filter(course=>course.term===term).map(course=>
+     `<label class="coursecheck"><input type="checkbox" name="course" value="${esc(course.id)}" checked> <span>${esc(course.name)}</span></label>`).join('')
+     ||'<p>Los ramos de esta malla están pendientes de carga. Puedes guardar la carrera.</p>';
+ }
+ async function loadCourses(){
+   const sequence=++request;
+   submit.disabled=true;
+   semester.replaceChildren();
+   list.textContent='Cargando malla…';
+   try{
+     const result=await api('malla?plan='+encodeURIComponent(version.value));
+     if(sequence!==request||!list.isConnected)return;
+     courses=result.courses;
+     const terms=[...new Set(courses.map(course=>course.term))];
+     fill(semester,terms.length?terms.map(term=>[term,'Semestre '+term]):[['','Malla pendiente']]);
+     if(version.value===currentPlan?.id && terms.includes(plan.semester))semester.value=plan.semester;
+     semester.disabled=!terms.length;
+     renderCourses();
+     submit.disabled=false;
+   }catch(error){if(sequence===request&&list.isConnected)showError(error)}
+ }
+ function loadVersions(preselect=false){
+   const entries=plans.filter(p=>p.institution===institution.value&&p.name===career.value);
+   fill(version,entries.map(p=>[p.id,p.version+(p.has_courses?'':' · sin ramos cargados')]));
+   if(preselect && entries.some(p=>p.id===currentPlan?.id))version.value=currentPlan.id;
+   return loadCourses();
+ }
+ function loadCareers(preselect=false){
+   fill(career,unique(plans.filter(p=>p.institution===institution.value).map(p=>p.name)));
+   if(preselect&&currentPlan)career.value=currentPlan.name;
+   return loadVersions(preselect);
+ }
+ fill(institution,unique(plans.map(p=>p.institution)));
+ if(currentPlan)institution.value=currentPlan.institution;
+ institution.onchange=()=>loadCareers();
+ career.onchange=()=>loadVersions();
+ version.onchange=loadCourses;
+ semester.onchange=renderCourses;
+ await loadCareers(true);
 }
 function popup(html){form.innerHTML=html+'<p role="alert"></p>'+btn('Volver','back');if(!dialog.open)dialog.showModal()}
 function field(label,key,value='',type='text'){return `<label>${label}<input name="${key}" type="${type}" value="${esc(value)}" required></label>`}
@@ -74,29 +141,19 @@ document.addEventListener('click',async e=>{const key=e.target.closest('[data-ac
  else if(op==='new'||op==='edit')editor(op==='new'?{}:editing);
  else if(op==='prev'||op==='next'){month+=op==='next'?1:-1;render()}
  else if(op==='transition'){requestKey=crypto.randomUUID();popup('<h2>Confirmar cambio</h2>'+field('Motivo','reason')+'<button>Confirmar</button>');form.dataset.op=id}
- else if(op==='personal'){popup('<h2>Agregar ramo personal</h2>'+field('Nombre del ramo','name')+'<button>Agregar</button>');form.dataset.op='personal'}
- else if(op==='enroll'){await api('enroll',{owner,course:document.querySelector('#course').value});await refresh()}
  else if(op==='catalog'){const items=await api('carreras?q='+encodeURIComponent(document.querySelector('#catalogq').value));document.querySelector('#directory').innerHTML=items.map(c=>`<div class="row"><div><b>${esc(c.name)}</b><br><small>${esc(c.labels.join(' · '))}</small></div><div><a href="${esc(c.url)}" target="_blank" rel="noopener">Ficha oficial</a> ${c.mallas.map((m,i)=>`<a href="${esc(m)}" target="_blank" rel="noopener">Malla ${i+1}</a>`).join(' · ')}</div></div>`).join('')||'Sin resultados.'}
  else if(op==='offers'){const offset=Number(id)||0;const rs=await api('ofertas?q='+encodeURIComponent(document.querySelector('#offerq').value)+'&offset='+offset);document.querySelector('#offers').innerHTML=rs.map(r=>`<div class="row"><div>${esc(r.career)} · ${esc(institutionLabel(r.institution))}<br><small>${esc(r.campus)} · ${esc(r.shift)} · ${esc(r.mode)}<br>Todavía no tenemos una malla verificada para esta oferta.</small></div>${btn('Solicitar revisión','review:'+r.id)}</div>`).join('')||'Sin resultados.';document.querySelector('#offers').insertAdjacentHTML('beforeend',(offset?btn('Anterior','offers:'+Math.max(0,offset-50)):'')+(rs.length===50?btn('Siguiente','offers:'+(offset+50)):''))}
  else if(op==='resolve'){const decision=prompt('Indica el resultado de la revisión');if(decision){await api('resolve',{id:Number(id),decision});render()}}
  else if(op==='review'){await api('review',{offer:id});e.target.textContent='Solicitud registrada'}
- else if(op==='chooseplan'){
- const all=await api('planes');
- popup('<h2>Mi vinculación académica</h2><label>Institución<select name="institution"></select></label><label>Carrera<select name="career"></select></label><label>Versión<select name="plan"></select></label><button>Guardar vinculación</button>');
- form.dataset.op='perfil';const inst=form.elements.institution,career=form.elements.career,version=form.elements.plan;
- function fill(el,values){el.replaceChildren(...values.map(([v,t])=>new Option(t,v)))}
- fill(inst,[...new Set(all.map(p=>p.institution))].map(v=>[v,institutionLabel(v)]));
- function versions(){fill(version,all.filter(p=>p.institution===inst.value&&p.name===career.value).map(p=>[p.id,p.version]))}
- function careers(){fill(career,[...new Set(all.filter(p=>p.institution===inst.value).map(p=>p.name))].map(v=>[v,v]));versions()}
- inst.onchange=careers;career.onchange=versions;
- const selected=plan?.plan?.[0];if(selected)inst.value=selected.institution;
- careers();if(selected){career.value=selected.name;versions();version.value=selected.id}}
+ else if(op==='chooseplan')await choosePlan();
  else if(op==='slot'){pendingSlot=data.slots.find(s=>s.id===Number(id))||{};popup('<h2>Clase</h2><label>Ramo'+options('subject',data.subjects.map(s=>[s.id,s.name]),pendingSlot.subject)+'</label><label>Día'+options('day',names.slice(1).map((n,i)=>[i+1,n]),pendingSlot.day)+'</label>'+field('Inicio','start',pendingSlot.start,'time')+field('Término','finish',pendingSlot.finish,'time')+'<button>Guardar clase</button>');form.dataset.op='slot'}
  else if(op==='import'){popup('<h2>Importar actividades</h2><label>Respaldo de tu agenda<input type="file" accept=".json" name="file" required></label><button>Vista previa</button>');form.dataset.op='preview'}
 }catch(x){showError(x)}});
 form.onsubmit=async e=>{e.preventDefault();const submit=e.submitter;if(!submit||submit.disabled)return;submit.disabled=true;const values=Object.fromEntries(new FormData(form)),op=form.dataset.op;try{
- if(op==='personal')await api('subject',{owner,name:values.name});
- else if(op==='perfil')await api('perfil',{owner,...values});
+ if(op==='perfil'){
+   const courses=new FormData(form).getAll('course');
+   await api('perfil',{owner,institution:values.institution,career:values.career,plan:values.plan,semester:Number(values.semester)||null,courses});
+ }
  else if(op==='slot')await api('slot',{owner,id:pendingSlot.id,revision:pendingSlot.revision,...values});
  else if(op==='preview'){preview=JSON.parse(await values.file.text());const r=await api('import',{owner,preview:true,backup:preview});popup('<h2>Confirmar importación</h2><p>'+r.count+' actividades nuevas. <a href="/api/backup?owner='+encodeURIComponent(owner)+'">Descargar respaldo actual</a></p><button>Importar</button>');form.dataset.op='import';return}
  else if(op==='import')await api('import',{owner,backup:preview});

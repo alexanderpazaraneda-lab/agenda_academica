@@ -66,7 +66,7 @@ def main():
                 if c.execute("select 1 from users where id like 'demo-%'").fetchone():raise SystemExit('Respaldo demo no permitido en producción.')
         DB.parent.mkdir(parents=True,exist_ok=True)
         with closing(sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)) as c:
-            if c.execute('pragma integrity_check').fetchone()[0]!='ok' or c.execute('pragma foreign_key_check').fetchone() or c.execute('pragma user_version').fetchone()[0] not in (1,2,3,4):raise SystemExit('Respaldo incompatible.')
+            if c.execute('pragma integrity_check').fetchone()[0]!='ok' or c.execute('pragma foreign_key_check').fetchone() or c.execute('pragma user_version').fetchone()[0] not in (1,2,3,4,5):raise SystemExit('Respaldo incompatible.')
             if not {'users','subjects','activities','sessions','history','grants'} <= {r[0] for r in c.execute("select name from sqlite_master where type='table'")}: raise SystemExit('Faltan tablas.')
             temp=DB.with_suffix('.restaurando')
             if temp.exists():raise SystemExit('Existe una restauración pendiente.')

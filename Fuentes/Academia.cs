@@ -89,14 +89,98 @@ public partial class Agenda : Form {
     bool Write(){return profile=="Estudiante"||profile=="Docente";}
     void RefreshAgenda(){agenda=(D)Api("agenda"+Query());}
     D Post(string op,params object[] args){var d=Map(args);d["owner"]=owner;return (D)Api(op,d);}
-    void Plan(){var p=(D)Api("plan"+Query());RefreshAgenda();Page("Mi plan");Quiet(Button("Explorar carreras y sedes",Offers));var assigned=Rows(p["plan"]);LabelText(assigned.Count==0?"Elige tu carrera para comenzar.":S(assigned[0],"institution")+" · "+S(assigned[0],"name"));
-        foreach(var s in Rows(agenda["subjects"]))LabelText(S(s,"name"));if(!Write())return;
-        Button("Elegir carrera y plan",()=>{var all=Rows(Api("planes"));Page("Elegir carrera y plan");var ins=Choice("Institución",all.Select(x=>S(x,"institution")).Distinct());var career=Choice("Carrera",new string[0]);var version=Choice("Plan",new string[0]);List<D> options=null;
-            Action versions=()=>{options=all.Where(x=>S(x,"institution")==ins.Text&&S(x,"name")==career.Text).ToList();Fill(version,options.Select(x=>S(x,"version")));};
-            Action careers=()=>{Fill(career,all.Where(x=>S(x,"institution")==ins.Text).Select(x=>S(x,"name")).Distinct());versions();};ins.SelectedIndexChanged+=(x,y)=>careers();career.SelectedIndexChanged+=(x,y)=>versions();careers();
-            Button("Guardar selección",()=>{Post("perfil","institution",ins.Text,"career",career.Text,"plan",S(options[version.SelectedIndex],"id"));Plan();});});
-        if(assigned.Count==0)return;var courses=Rows(p["courses"]);if(courses.Count>0){var c=Choice("Ramos de la malla",courses.Select(x=>S(x,"name")));Button("Inscribir ramo",()=>{Post("enroll","course",S(courses[c.SelectedIndex],"id"));Plan();});}
-        var personal=Field("Ramo personal");Button("Agregar ramo",()=>{Post("subject","name",personal.Text);Plan();});}
+    void Plan(){
+        var result=(D)Api("plan"+Query());
+        RefreshAgenda();
+        Page("Mi plan");
+        var selected=Rows(result["plan"]).FirstOrDefault();
+        int semester=Convert.ToInt32(result["semester"]);
+        LabelText(selected==null?"Elige tu carrera":S(selected,"name"),15);
+        if(selected!=null)
+            LabelText(S(selected,"institution")+" · "+S(selected,"version")+(semester>0?" · Semestre "+semester:""));
+        if(Write())
+            Button(selected==null?"Elegir carrera y semestre":"Cambiar carrera o semestre",()=>ChoosePlan(selected,semester));
+        var curriculum=Rows(result["courses"]);
+        if(selected!=null && curriculum.Count==0)LabelText("Los ramos de esta malla están pendientes de carga.");
+        if(semester>0){
+            LabelText("Ramos del semestre "+semester,15);
+            var enrolled=new HashSet<string>(Rows(result["enrolled"]).Select(row=>S(row,"course")));
+            var subjects=curriculum.Where(row=>Convert.ToInt32(row["term"])==semester && enrolled.Contains(S(row,"id"))).ToList();
+            if(subjects.Count==0)LabelText("Sin ramos agregados a este semestre.");
+            foreach(var course in subjects)LabelText(S(course,"name"));
+        }
+        var previous=Rows(agenda["subjects"]);
+        if(previous.Count>0)Quiet(Button("Todos mis ramos ("+previous.Count+")",()=>{
+            Page("Todos mis ramos");
+            foreach(var subject in previous)LabelText(S(subject,"name"));
+            Quiet(Button("Volver a Mi plan",Plan));
+        }));
+        Quiet(Button("Explorar carreras y sedes",Offers));
+    }
+    void ChoosePlan(D current,int currentSemester){
+        var plans=Rows(Api("planes"));
+        Page("Carrera y semestre");
+        var institution=Choice("Institución",plans.Select(p=>S(p,"institution")).Distinct());
+        var career=Choice("Carrera",new string[0]);
+        var version=Choice("Malla",new string[0]);
+        var semester=Choice("Semestre",new string[0]);
+        LabelText("Ramos del semestre",15);
+        var list=new CheckedListBox{Width=Size.Width<800?380:520,Height=170,CheckOnClick=true,HorizontalScrollbar=true};
+        body.Controls.Add(list);
+        var feedback=new Label{AutoSize=true};
+        body.Controls.Add(feedback);
+        var versions=new List<D>();
+        var courses=new List<D>();
+        var displayed=new List<D>();
+        var terms=new List<int>();
+        Button save=null;
+        Action showCourses=()=>{
+            displayed=semester.Enabled && semester.SelectedIndex>=0
+                ?courses.Where(c=>Convert.ToInt32(c["term"])==terms[semester.SelectedIndex]).ToList():new List<D>();
+            list.Items.Clear();
+            foreach(var c in displayed)list.Items.Add(S(c,"name"),true);
+            list.Visible=displayed.Count>0;
+            feedback.Text=displayed.Count==0?"Los ramos de esta malla están pendientes de carga.":"Desmarca los ramos que no cursarás.";
+        };
+        Action loadCurriculum=()=>{
+            if(save!=null)save.Enabled=false;
+            if(version.SelectedIndex<0)return;
+            string id=S(versions[version.SelectedIndex],"id");
+            courses=Rows(((D)Api("malla?plan="+Uri.EscapeDataString(id)))["courses"]);
+            terms=courses.Select(c=>Convert.ToInt32(c["term"])).Distinct().ToList();
+            semester.Enabled=terms.Count>0;
+            Fill(semester,terms.Count>0?terms.Select(t=>"Semestre "+t):new[]{"Malla pendiente"});
+            if(id==S(current,"id")&&terms.Contains(currentSemester))semester.SelectedIndex=terms.IndexOf(currentSemester);
+            showCourses();
+            if(save!=null)save.Enabled=true;
+        };
+        Action<bool> loadVersions=preselect=>{
+            versions=plans.Where(p=>S(p,"institution")==institution.Text&&S(p,"name")==career.Text).ToList();
+            Fill(version,versions.Select(p=>S(p,"version")+(Flag(p,"has_courses")?"":" · sin ramos cargados")));
+            int index=versions.FindIndex(p=>S(p,"id")==S(current,"id"));
+            if(preselect && index>=0)version.SelectedIndex=index;
+        };
+        Action<bool> loadCareers=preselect=>{
+            Fill(career,plans.Where(p=>S(p,"institution")==institution.Text).Select(p=>S(p,"name")).Distinct());
+            if(preselect && current!=null)career.SelectedItem=S(current,"name");
+            loadVersions(preselect);
+        };
+        if(current!=null)institution.SelectedItem=S(current,"institution");
+        loadCareers(true);
+        save=Button("Guardar plan y ramos",()=>{
+            object term=semester.Enabled?(object)terms[semester.SelectedIndex]:null;
+            string[] selection=list.CheckedIndices.Cast<int>().Select(i=>S(displayed[i],"id")).ToArray();
+            Post("perfil","institution",institution.Text,"career",career.Text,"plan",S(versions[version.SelectedIndex],"id"),
+                 "semester",term,"courses",selection);
+            Plan();
+        });
+        Quiet(Button("Volver",Plan));
+        loadCurriculum();
+        institution.SelectionChangeCommitted+=(o,e)=>Run(()=>{loadCareers(false);loadCurriculum();});
+        career.SelectionChangeCommitted+=(o,e)=>Run(()=>{loadVersions(false);loadCurriculum();});
+        version.SelectionChangeCommitted+=(o,e)=>Run(loadCurriculum);
+        semester.SelectedIndexChanged+=(o,e)=>showCourses();
+    }
     void Home(){RefreshAgenda();Page("Actividades");var owners=Rows(session["agendas"]);if(owners.Count>1){var who=Choice("Agenda",owners.Select(x=>S(x,"name")));who.SelectedIndex=owners.FindIndex(x=>S(x,"id")==owner);who.SelectedIndexChanged+=(x,y)=>Run(()=>{owner=S(owners[who.SelectedIndex],"id");Home();});}
         Quiet(Button("Exportar / importar",Files));if(Write())Button("Nueva actividad",()=>Editor(null));var filter=Choice("Ver",new[]{"Pendientes","Cerradas","Papelera"});var query=Field("Buscar actividad");
         var list=new ListBox{Width=535,Height=175};body.Controls.Add(list);List<D> shown=null;
