@@ -10,6 +10,11 @@ from storage import canonical
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
+def access_status(account,now):
+    until=account['locked_until'] if not account['system_admin'] and account['locked_until']>now else 0
+    status='Pendiente' if account['pending'] else 'Bloqueado' if account['blocked'] else 'Bloqueo temporal' if until else 'Activo'
+    return dict(locked_until=until,status=status)
+
 def register(c, b, *, production=False):
     rut=canonical(b.get('rut'))
     code=b.get('invite','')
@@ -35,8 +40,11 @@ def register(c, b, *, production=False):
 def admin(c, actor, method, b):
     now=int(time.time())
     if method=='GET':
-        def rows(q,*args):return [dict(r) for r in c.execute(q,args)]
-        return dict(accounts=rows("select u.id,u.name,case when p.role='estudiante' and p.jefe=0 and p.rut is not null then '•••'||substr(p.rut,-5) else p.rut end as rut,p.role,p.blocked,p.pending,p.system_admin,p.jefe from users u join profiles p on p.user=u.id order by p.pending desc,u.name"))
+        accounts=c.execute("""select u.id,u.name,
+            case when p.role='estudiante' and p.jefe=0 and p.rut is not null then '•••'||substr(p.rut,-5) else p.rut end as rut,
+            p.role,p.blocked,p.pending,p.system_admin,p.jefe,p.locked_until
+            from users u join profiles p on p.user=u.id order by p.pending desc,u.name""")
+        return dict(accounts=[dict(row,**access_status(row,now)) for row in accounts])
 
     action=b.get('action')
     if action=='invite':
@@ -56,7 +64,7 @@ def admin(c, actor, method, b):
     elif action in ('activate','block'):
         if user['role']=='estudiante' and not user['jefe']:
             return change_student_access(c,actor,b)
-        c.execute('update profiles set blocked=?,pending=0,failed=0 where user=?',(int(action=='block'),target))
+        c.execute('update profiles set blocked=?,pending=0,failed=0,locked_until=0 where user=?',(int(action=='block'),target))
     elif action!='revoke':raise DomainError('Acción no válida.')
     c.execute('delete from sessions where user_id=?',(target,))
     return {'ok':True}
@@ -66,7 +74,7 @@ def student_where():
 
 
 def student_summary(c, target):
-    row=c.execute("""select u.id,u.name,p.rut,p.pending,p.blocked,p.semester,p.verification,
+    row=c.execute("""select u.id,u.name,p.rut,p.pending,p.blocked,p.semester,p.verification,p.locked_until,p.system_admin,
             m.id plan_id,m.institution,m.name career,m.version,m.source
         from users u join profiles p on p.user=u.id left join plans m on m.id=p.plan
         where u.id=? and """+student_where(),(target,)).fetchone()
@@ -75,7 +83,7 @@ def student_summary(c, target):
     summary=dict(row)
     rut=summary.pop('rut')
     summary['identifier']='•••'+rut[-5:] if rut else 'Ref. '+target[-5:]
-    summary['status']='Pendiente' if row['pending'] else 'Bloqueado' if row['blocked'] else 'Activo'
+    summary.update(access_status(row,int(time.time())))
     return summary
 
 
@@ -93,9 +101,11 @@ def students(c, params):
     if career:
         conditions.append('m.name=?')
         args.append(career)
-    states={'active':'p.blocked=0','blocked':'p.blocked=1 and p.pending=0','pending':'p.pending=1'}
+    states={'active':'p.blocked=0 and p.locked_until<=?',
+            'blocked':'(p.blocked=1 or p.locked_until>?) and p.pending=0','pending':'p.pending=1'}
     if state in states:
         conditions.append(states[state])
+        if state!='pending':args.append(int(time.time()))
     base=' from users u join profiles p on p.user=u.id left join plans m on m.id=p.plan where '
     where=' and '.join(conditions)
     count=c.execute('select count(*)'+base+where,args).fetchone()[0]
@@ -128,9 +138,9 @@ def change_student_access(c, actor, b):
         raise DomainError('Elige una acción de acceso.')
     reason=required(b,'reason','el motivo',250)
     blocked=int(action=='block')
-    if student['blocked']==blocked and not student['pending']:
+    if student['blocked']==blocked and not student['pending'] and not student['locked_until']:
         return {'changed':False}
-    c.execute('update profiles set blocked=?,pending=0,failed=0 where user=?',(blocked,target))
+    c.execute('update profiles set blocked=?,pending=0,failed=0,locked_until=0 where user=?',(blocked,target))
     c.execute('delete from sessions where user_id=?',(target,))
     c.execute('insert into student_access_events(student,actor,action,reason) values(?,?,?,?)',(target,actor,action,reason))
     return {'changed':True}

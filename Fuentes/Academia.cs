@@ -269,8 +269,8 @@ public partial class Agenda : Form {
         var account=await Task.Run(()=>{
             Request(origin,jar,"login",Map("rut",rut,"password",password));
             return (D)Request(origin,jar,"session");
-        });
-        if(!IsDisposed && cookies==jar && server==origin)Run(()=>OpenSession(account));
+        }).ConfigureAwait(false);
+        OnUi(()=>{if(cookies==jar&&server==origin)Run(()=>OpenSession(account));});
     }
 
     void OpenSession(D account){
@@ -450,25 +450,46 @@ public partial class Agenda : Form {
         Quiet(Button("Volver a actividades",Home));
     }
     void Calendar(){Navigate("calendario",data=>{agenda=data[0];RenderMonth(SantiagoNow().Date);},"agenda"+Query());}
-    void RenderMonth(DateTime day){
-        Page("Calendario");var first=new DateTime(day.Year,day.Month,1);var all=Rows(agenda["activities"]);
+    void RenderMonth(DateTime day,bool focusDay=false){
+        Page("Calendario");var first=new DateTime(day.Year,day.Month,1);
+        var activities=Rows(agenda["activities"]).ToLookup(a=>S(a,"due").Split('T')[0]);
+        var classes=Rows(agenda["slots"]).ToLookup(s=>Convert.ToInt32(s["day"]));
+        var culture=new System.Globalization.CultureInfo("es-CL");
         var monthTitle=first.ToString("MMMM yyyy",new System.Globalization.CultureInfo("es-CL"));LabelText(monthTitle,15);
         var strip=new FlowLayoutPanel{AutoSize=true,WrapContents=false};body.Controls.Add(strip);
         foreach(int offset in new[]{-1,0,1}){int step=offset;var b=new GlassButton{AutoSize=true,Text=step<0?"Anterior":step>0?"Siguiente":"Hoy",FlatStyle=FlatStyle.Flat};b.Click+=(s,e)=>Run(()=>RenderMonth(step==0?SantiagoNow().Date:first.AddMonths(step)));strip.Controls.Add(b);Quiet(b);}
-        var grid=new TableLayoutPanel{ColumnCount=7,RowCount=7,Width=Math.Max(320,Math.Min(680,body.Width-76)),Height=260,CellBorderStyle=TableLayoutPanelCellBorderStyle.Single};
+        int start=((int)first.DayOfWeek+6)%7, daysInMonth=DateTime.DaysInMonth(day.Year,day.Month);
+        int weeks=(start+daysInMonth+6)/7;
+        var grid=new TableLayoutPanel{ColumnCount=7,RowCount=weeks+1,Width=Math.Max(296,Math.Min(750,ContentWidth())),
+            Height=26+weeks*46,CellBorderStyle=TableLayoutPanelCellBorderStyle.Single};
         grid.SuspendLayout();
         for(int i=0;i<7;i++)grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100f/7));
-        grid.RowStyles.Add(new RowStyle(SizeType.Absolute,24));for(int i=0;i<6;i++)grid.RowStyles.Add(new RowStyle(SizeType.Percent,100f/6));
+        grid.RowStyles.Add(new RowStyle(SizeType.Absolute,24));for(int i=0;i<weeks;i++)grid.RowStyles.Add(new RowStyle(SizeType.Percent,100f/weeks));
         string[] days={"Lu","Ma","Mi","Ju","Vi","Sá","Do"};for(int i=0;i<7;i++)grid.Controls.Add(new Label{Text=days[i],Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter},i,0);
-        int start=((int)first.DayOfWeek+6)%7;
-        for(int i=1;i<=DateTime.DaysInMonth(day.Year,day.Month);i++){DateTime value=first.AddDays(i-1);int pos=start+i-1;var count=all.Count(x=>S(x,"due").StartsWith(value.ToString("yyyy-MM-dd")));
-            var b=new Button{Text=i+(count>0?"  •":""),Dock=DockStyle.Fill,Margin=Padding.Empty,FlatStyle=FlatStyle.Flat,AccessibleName=value.ToShortDateString()+" · "+count+" actividades"};b.FlatAppearance.BorderSize=0;b.Tag=value==day.Date?"primary":"secondary";
-            b.Click+=(s,e)=>Run(()=>RenderMonth(value));grid.Controls.Add(b,pos%7,pos/7+1);}
+        for(int i=1;i<=daysInMonth;i++){
+            DateTime value=first.AddDays(i-1);int pos=start+i-1;
+            int lessons=classes[pos%7+1].Count(),events=activities[value.ToString("yyyy-MM-dd",culture)].Count();
+            var b=new CalendarDayButton{Text=i.ToString(),Lessons=lessons,HasActivity=events>0,
+                Dock=DockStyle.Fill,Margin=Padding.Empty,FlatStyle=FlatStyle.Flat,
+                AccessibleName=value.ToString("D",culture)+" · "+lessons+" clases · "+events+" actividades"};
+            b.FlatAppearance.BorderSize=0;b.Tag=value==day.Date?"primary":"secondary";
+            b.Click+=(s,e)=>Run(()=>RenderMonth(value,true));grid.Controls.Add(b,pos%7,pos/7+1);
+            if(focusDay&&value==day.Date)pageFocus=b;
+        }
         grid.ResumeLayout(true);
         body.Controls.Add(grid);
-        LabelText(day.ToString("dd MMMM",new System.Globalization.CultureInfo("es-CL")),15);
-        var items=all.Where(x=>S(x,"due").StartsWith(day.ToString("yyyy-MM-dd"))).ToList();
-        if(items.Count==0)LabelText("Sin actividades.");foreach(var a in items)Quiet(Button(S(a,"due").Substring(11)+"   "+S(a,"title"),()=>Detail(a,false)));
+        LabelText(day.ToString("dddd d 'de' MMMM",culture),15);
+        var lessonsToday=classes[((int)day.DayOfWeek+6)%7+1].OrderBy(s=>S(s,"start")).ToList();
+        var eventsToday=activities[day.ToString("yyyy-MM-dd",culture)].OrderBy(a=>S(a,"due")).ToList();
+        if(lessonsToday.Count==0&&eventsToday.Count==0)LabelText("Sin clases ni actividades.");
+        if(lessonsToday.Count>0){
+            LabelText("Clases",13);
+            foreach(var lesson in lessonsToday)LabelText(S(lesson,"start")+" – "+S(lesson,"finish")+" · "+S(lesson,"name"));
+        }
+        if(eventsToday.Count>0){
+            LabelText("Actividades",13);
+            foreach(var a in eventsToday)Quiet(Button(S(a,"due").Substring(11)+"   "+S(a,"title"),()=>Detail(a,false)));
+        }
     }
     void Schedule(){Navigate("horario",data=>{agenda=data[0];RenderSchedule();},"agenda"+Query());}
     void RenderSchedule(){Page("Horario de clases");var days=new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"};var slots=Rows(agenda["slots"]);
@@ -513,12 +534,12 @@ public partial class Agenda : Form {
         Func<D> selected=()=>grid.CurrentRow==null?null:grid.CurrentRow.Tag as D;
         Action load=()=>{grid.Rows.Clear();foreach(var r in all){int ix=Array.IndexOf(keys,Flag(r,"jefe")?"jefe":S(r,"role"));string name=Flag(r,"system_admin")?"Administrador":roles[ix];
             if((S(r,"name")+" "+S(r,"rut")+" "+name).IndexOf(query.Text,StringComparison.CurrentCultureIgnoreCase)<0)continue;
-            int n=grid.Rows.Add(S(r,"name"),S(r,"rut"),name,Flag(r,"pending")?"Pendiente":Flag(r,"blocked")?"Inactiva":"Activa");grid.Rows[n].Tag=r;}};
+            int n=grid.Rows.Add(S(r,"name"),S(r,"rut"),name,S(r,"status"));grid.Rows[n].Tag=r;}};
         Action sync=()=>{var r=selected();role.Enabled=r!=null&&!Flag(r,"system_admin");if(r!=null)role.SelectedIndex=Array.IndexOf(keys,Flag(r,"jefe")?"jefe":S(r,"role"));};
         grid.SelectionChanged+=(x,y)=>sync();query.TextChanged+=(x,y)=>{load();sync();};load();sync();
         Action<string> change=act=>{var r=selected();if(r==null||Flag(r,"system_admin"))throw new Exception("Selecciona una cuenta que puedas modificar.");
             if(MessageBox.Show("¿Confirmar el cambio para "+S(r,"name")+"?","Personas",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-            string operation=act=="toggle"?(Flag(r,"blocked")?"activate":"block"):act;
+            string operation=act=="toggle"?(Flag(r,"blocked")||S(r,"status")=="Bloqueo temporal"?"activate":"block"):act;
             if(act=="toggle" && S(r,"role")=="estudiante" && !Flag(r,"jefe")){StudentCard(S(r,"id"));return;}
             Api("admin",Map("action",operation,"target",r["id"],"role",keys[role.SelectedIndex]));People();};
         Button("Asignar perfil",()=>change("role"));Quiet(Button("Activar / desactivar acceso",()=>change("toggle")));

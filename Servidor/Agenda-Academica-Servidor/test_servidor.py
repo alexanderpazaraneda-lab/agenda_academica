@@ -147,6 +147,52 @@ class Agenda(unittest.TestCase):
         self.assertEqual(post(guest,'login',dict(creds,perfil='Administrador')).status_code,200)
         self.assertFalse(get(guest,'session').json['user']['system_admin'])
         self.assertEqual(get(guest,'admin').status_code,403)
+
+    def test_lock_after_five_and_administrator_reactivation(self):
+        active,guest,manager,bystander=self.auth(1),client(),self.auth(5),self.auth(2)
+        self.assertTrue(get(manager,'session').json['user']['system_admin'])
+        account=self.accounts[1]
+        credentials=dict(rut=account['Acceso'],password=account['Contraseña'])
+        wrong=dict(credentials,password='contraseña incorrecta')
+        for _ in range(4):self.assertEqual(post(guest,'login',wrong).status_code,401)
+        self.assertEqual(post(guest,'login',credentials).status_code,200)
+        for _ in range(5):self.assertEqual(post(guest,'login',wrong).status_code,401)
+        self.assertEqual(get(active,'session').status_code,401)
+        self.assertEqual(post(guest,'login',credentials).status_code,423)
+        locked=get(manager,'alumno?id=demo-2').json['student']
+        self.assertEqual(locked['status'],'Bloqueo temporal')
+        self.assertTrue(any(s['id']=='demo-2' for s in get(manager,'alumnos?status=blocked').json['items']))
+        self.assertFalse(any(s['id']=='demo-2' for s in get(manager,'alumnos?status=active').json['items']))
+        self.assertEqual(post(guest,'login',wrong).status_code,401)
+        self.assertEqual(get(manager,'alumno?id=demo-2').json['student']['locked_until'],locked['locked_until'])
+        release=dict(target='demo-2',action='activate',reason='Identidad comprobada')
+        self.assertEqual(post(bystander,'alumno',release).status_code,403)
+        self.assertTrue(post(manager,'alumno',release).json['changed'])
+        self.assertEqual(post(guest,'login',credentials).status_code,200)
+
+    def test_lock_expires_for_staff_and_administrator_is_exempt(self):
+        import time
+        from unittest.mock import patch
+        guest=client()
+        administrator=self.accounts[5]
+        docent=self.accounts[7]
+        for _ in range(5):self.assertEqual(post(guest,'login',dict(rut=administrator['Acceso'],password='incorrecta')).status_code,401)
+        self.assertEqual(post(guest,'login',dict(rut=administrator['Acceso'],password=administrator['Contraseña'])).status_code,200)
+        self.assertEqual(post(guest,'admin',dict(target='demo-6',action='block')).status_code,403)
+        manager=guest
+        guest=client()
+        credentials=dict(rut=docent['Acceso'],password=docent['Contraseña'])
+        now=int(time.time())
+        with patch('app.time.time',return_value=now):
+            for _ in range(5):self.assertEqual(post(guest,'login',dict(credentials,password='incorrecta')).status_code,401)
+            account=next(r for r in get(manager,'admin').json['accounts'] if r['id']=='demo-8')
+            self.assertEqual(account['locked_until'],now+15*60)
+        with patch('app.time.time',return_value=now+15*60-1):
+            self.assertEqual(post(guest,'login',credentials).status_code,423)
+        with patch('app.time.time',return_value=now+15*60):
+            self.assertEqual(post(guest,'login',credentials).status_code,200)
+        with closing(db()) as c:
+            self.assertEqual(tuple(c.execute("select failed,locked_until from profiles where user='demo-8'").fetchone()),(0,0))
     def test_route_contract(self):
         from app import API_READ,API_WRITE,UI_PATHS,ASSETS
         guest=client()

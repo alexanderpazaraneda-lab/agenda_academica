@@ -127,11 +127,11 @@ function adminRows(q=''){
 
  return table(['Usuario / RUT','Perfil','Estado','Acciones'],s.accounts.filter(r=>includes([r.name,r.rut,r.system_admin?'Administrador':roleNames[r.jefe?'jefe':r.role]])).map(r=>{
 
- const label=r.pending?'Pendiente':r.blocked?'Bloqueada':'Activa';
+ const inactive=r.status!=='Activo';
 
  const select='<select aria-label="Perfil de '+esc(r.name)+'">'+Object.entries(roleNames).map(([k,v])=>'<option value="'+k+'" '+(k===(r.jefe?'jefe':r.role)?'selected':'')+'>'+v+'</option>').join('')+'</select>';
 
- return ['<strong>'+esc(r.name)+'</strong><small>'+esc(r.rut||'')+'</small>',r.system_admin?'Administrador principal':select,'<span class="status '+(r.blocked?'off':'')+'">'+label+'</span>',r.system_admin?'—':control('role',r.id,'Asignar perfil')+control(r.blocked?'activate':'block',r.id,r.blocked?'Activar':'Bloquear')]}),'Sin cuentas que coincidan.');
+ return ['<strong>'+esc(r.name)+'</strong><small>'+esc(r.rut||'')+'</small>',r.system_admin?'Administrador principal':select,'<span class="status '+(inactive?'off':'')+'">'+esc(r.status)+'</span>',r.system_admin?'—':control('role',r.id,'Asignar perfil')+control(inactive?'activate':'block',r.id,r.status==='Bloqueo temporal'?'Desbloquear':inactive?'Activar':'Bloquear')]}),'Sin cuentas que coincidan.');
 
 }
 

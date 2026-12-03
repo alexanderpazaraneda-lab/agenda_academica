@@ -2,7 +2,7 @@ const app=document.querySelector('main'), nav=document.querySelector('nav'), dia
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(t,id,cls='')=>`<button type="button" class="${cls}" data-act="${esc(id)}">${esc(t)}</button>`;
 const pages={hoy:'Hoy',calendario:'Calendario',actividades:'Actividades',horario:'Horario',plan:'Mi malla',avisos:'Avisos'};
-let page=location.pathname.slice(1)||'hoy',session,owner,data,plan,term='',filter='',month=0,editing,requestKey;
+let page=location.pathname.slice(1)||'hoy',session,owner,data,plan,term='',filter='',month=0,calendarDay='',editing,requestKey;
 const current=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).replace(' ','T');
 const today=()=>current().slice(0,10), weekday=()=>new Date(today()+'T12:00:00').getDay()||7;
 const names=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
@@ -50,7 +50,36 @@ async function refresh(signingIn=false){
 }
 function rows(list){return list.map(a=>`<div class="row"><div><b>${esc(a.title)}</b><br><small>${esc(sub(a.subject))} · ${esc(a.due.replace('T',' '))} · ${esc(a.priority)}${a.completed?' · Cerrada':''}</small></div>${btn('Ver detalle','item:'+a.id)}</div>`).join('')||'<p class="muted">Sin actividades.</p>'}
 function classes(slots){return slots.map(s=>`<p>${names[s.day]} · <b>${esc(s.start)}–${esc(s.finish)}</b> · ${esc(s.name)} ${data.write?btn('Editar','slot:'+s.id):''}</p>`).join('')||'<p>Sin clases registradas.</p>'}
-function calendar(){const d=new Date(today()+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+month);const year=d.getFullYear(),m=d.getMonth();let cells='<span></span>'.repeat((d.getDay()+6)%7);for(let i=1;i<=new Date(year,m+1,0).getDate();i++){let k=year+'-'+String(m+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');cells+=`<div class="day"><b>${i}</b>${data.activities.filter(a=>a.due.startsWith(k)).map(a=>btn(a.title,'item:'+a.id)).join('')}</div>`}return `<div class="bar">${btn('Anterior','prev')}<h2>${d.toLocaleDateString('es-CL',{month:'long',year:'numeric'})}</h2>${btn('Siguiente','next')}</div><div class="month">${['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(t=>'<b>'+t+'</b>').join('')}${cells}</div>`}
+function calendar(){
+ const now=new Date(today()+'T12:00:00');
+ const d=new Date(now.getFullYear(),now.getMonth()+month,1,12);
+ const year=d.getFullYear(),m=d.getMonth();
+ const prefix=year+'-'+String(m+1).padStart(2,'0')+'-';
+ const selected=calendarDay.startsWith(prefix)?calendarDay:month===0?today():prefix+'01';
+ let cells='<span></span>'.repeat((d.getDay()+6)%7),details='';
+ const daysInMonth=new Date(year,m+1,0).getDate();
+ for(let i=1;i<=daysInMonth;i++){
+   const key=prefix+String(i).padStart(2,'0');
+   const date=new Date(year,m,i,12);
+   const lessons=data.slots.filter(s=>s.day===(date.getDay()||7)).sort((a,b)=>a.start.localeCompare(b.start));
+   const events=data.activities.filter(a=>a.due.startsWith(key)).sort((a,b)=>a.due.localeCompare(b.due));
+   const label=date.toLocaleDateString('es-CL',{dateStyle:'long'});
+   const classLabel=lessons.length?lessons.length+(lessons.length===1?' clase':' clases'):'';
+   cells+=`<button type="button" class="calendar-day${lessons.length?' with-classes':''}" data-act="day:${key}"
+     aria-pressed="${key===selected}" aria-label="${esc(label)} · ${lessons.length} clases · ${events.length} actividades">
+     <span class="calendar-date"><b>${i}</b>${events.length?'<span class="calendar-flag" aria-hidden="true">⚑</span>':''}</span>
+     ${classLabel?`<small>${classLabel}</small>`:''}</button>`;
+   if(key===selected){
+     details=`<h3>${esc(date.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}))}</h3>
+       ${lessons.length?'<h4>Clases</h4><ul class="calendar-lessons">'+lessons.map(s=>`<li><b>${esc(s.start)}–${esc(s.finish)}</b> · ${esc(s.name)}</li>`).join('')+'</ul>':''}
+       ${events.length?'<h4>Actividades</h4>'+rows(events):''}
+       ${lessons.length||events.length?'':'<p>Sin clases ni actividades.</p>'}`;
+   }
+ }
+ return `<div class="bar">${btn('Anterior','prev')}<h2>${d.toLocaleDateString('es-CL',{month:'long',year:'numeric'})}</h2>${btn('Hoy','calendarToday')}${btn('Siguiente','next')}</div>
+   <div class="month">${['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(t=>'<b>'+t+'</b>').join('')}${cells}</div>
+   <section class="calendar-details" aria-live="polite">${details}</section>`;
+}
 function render(){
  document.body.classList.remove('guest');
  const admin=session.user.role==='catalogo';
@@ -196,6 +225,8 @@ document.addEventListener('click',async e=>{const key=e.target.closest('[data-ac
  else if(op==='readalarm'){await api('avisos/read',{generation:id});e.target.closest('.activity-notice')?.remove();await refreshAlarms()}
  else if(op==='new'||op==='edit')editor(op==='new'?{}:editing);
  else if(op==='prev'||op==='next'){month+=op==='next'?1:-1;render()}
+ else if(op==='calendarToday'){month=0;calendarDay='';render()}
+ else if(op==='day'){calendarDay=id;render();app.querySelector('.calendar-day[aria-pressed=true]')?.focus({preventScroll:true})}
  else if(op==='transition'){requestKey=crypto.randomUUID();popup('<h2>Confirmar cambio</h2>'+field('Motivo','reason')+'<button>Confirmar</button>');form.dataset.op=id}
  else if(op==='catalog'){const items=await api('carreras?q='+encodeURIComponent(document.querySelector('#catalogq').value));document.querySelector('#directory').innerHTML=items.map(c=>`<div class="row"><div><b>${esc(c.name)}</b><br><small>${esc(c.labels.join(' · '))}</small></div><div><a href="${esc(c.url)}" target="_blank" rel="noopener">Ficha oficial</a> ${c.mallas.map((m,i)=>`<a href="${esc(m)}" target="_blank" rel="noopener">Malla ${i+1}</a>`).join(' · ')}</div></div>`).join('')||'Sin resultados.'}
  else if(op==='offers'){const offset=Number(id)||0;const rs=await api('ofertas?q='+encodeURIComponent(document.querySelector('#offerq').value)+'&offset='+offset);document.querySelector('#offers').innerHTML=rs.map(r=>`<div class="row"><div>${esc(r.career)} · ${esc(institutionLabel(r.institution))}<br><small>${esc(r.campus)} · ${esc(r.shift)} · ${esc(r.mode)}<br>Todavía no tenemos una malla verificada para esta oferta.</small></div>${btn('Solicitar revisión','review:'+r.id)}</div>`).join('')||'Sin resultados.';document.querySelector('#offers').insertAdjacentHTML('beforeend',(offset?btn('Anterior','offers:'+Math.max(0,offset-50)):'')+(rs.length===50?btn('Siguiente','offers:'+(offset+50)):''))}

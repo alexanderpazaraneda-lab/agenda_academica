@@ -38,6 +38,32 @@ public partial class Agenda {
     FlowLayoutPanel todayCards;
     Panel alertPreview;
     SectionHeading sectionHeading;
+    sealed class CalendarDayButton : Button {
+        public int Lessons;
+        public bool HasActivity;
+        public Color FlagColor;
+
+        public CalendarDayButton(){DoubleBuffered=true;}
+
+        protected override void OnPaint(PaintEventArgs e){
+            bool hover=ClientRectangle.Contains(PointToClient(Cursor.Position));
+            e.Graphics.Clear(hover?FlatAppearance.MouseOverBackColor:BackColor);
+            var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(4,3,Width-8,19),ForeColor,flags);
+            if(Lessons>0){
+                string label=Width<60?Lessons+" cl.":Lessons+(Lessons==1?" clase":" clases");
+                TextRenderer.DrawText(e.Graphics,label,Font,new Rectangle(4,22,Width-8,Height-22),ForeColor,flags);
+            }
+            if(HasActivity){
+                int x=Width-15;
+                using(var brush=new SolidBrush(FlagColor)){
+                    e.Graphics.FillRectangle(brush,x,5,2,13);
+                    e.Graphics.FillPolygon(brush,new[]{new Point(x+2,5),new Point(x+11,5),new Point(x+8,8),new Point(x+11,12),new Point(x+2,12)});
+                }
+            }
+            if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(ClientRectangle,-2,-2));
+        }
+    }
     sealed class GlassButton : Button {
         public bool UseGlass, Navigation, Current;
         public Color Fill, Hover, Edge;
@@ -285,6 +311,12 @@ public partial class Agenda {
             b.BackColor=primary?blue:active?(dark?Color.FromArgb(41,83,145):Color.FromArgb(201,224,250)):nav?(dark?menu.SurfaceFill:Color.Transparent):FieldColor;
             b.ForeColor=primary?Color.White:TextColor;
             b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(38,101,179):dark?Color.FromArgb(43,72,117):Color.FromArgb(217,235,255);
+            var date=b as CalendarDayButton;
+            if(date!=null){
+                date.FlagColor=primary||dark?Color.FromArgb(255,199,102):Color.FromArgb(141,68,4);
+                if(date.Lessons>0&&!primary)date.BackColor=dark?Color.FromArgb(23,49,82):Color.FromArgb(228,242,255);
+                date.Invalidate();
+            }
             var glass=b as GlassButton;
             if(glass!=null){
                 glass.UseGlass=!dark;

@@ -59,3 +59,13 @@ La carga de horarios agregó 41 clases a los seis alumnos de demo, con un bloque
 ## Tema claro de Windows
 
 Se verificaron el acceso, el registro, Hoy, Calendario y Horario con el tema claro. Los paneles se dibujan con degradados translúcidos, los campos de acceso destacan el foco y el horario alterna el fondo de sus filas. En una ventana de 640 × 500 se comprobó que el inicio de sesión conserva los dos botones a la vista. El cambio al tema oscuro y de regreso mantuvo la sesión y el horario de seis clases, y guardó la preferencia.
+
+## Clases en el calendario
+
+Se agregó una clase de sábado desde Horario en una copia de ensayo. La clase apareció todos los sábados y su nombre y hora quedaron visibles al seleccionar la fecha. Entre esos sábados, la banderita apareció en el día al que se asignó una actividad. Se verificaron ambos casos en Chrome y en Windows. En Chrome se verificaron también el uso por teclado y el ancho de 360 px.
+
+## Bloqueo de acceso y RUT
+
+Pasaron 21 pruebas de servidor. Se comprobaron el reinicio del contador tras un acceso válido, el bloqueo de 15 minutos tras cinco fallos, el vencimiento exacto, la revocación de sesiones y la reactivación anticipada por Administración. La cuenta administradora inició sesión por RUT y pudo reactivar a un estudiante. El bloqueo automático también se comprobó con una cuenta docente.
+
+En la copia local se verificó el inicio con RUT y contraseña de las diez cuentas, incluidos los RUT con puntos. La actualización de identificadores conservó los permisos, las contraseñas y las agendas existentes.

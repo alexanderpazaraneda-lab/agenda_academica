@@ -5,12 +5,13 @@ import domain as d
 
 BASE=Path(__file__).resolve().parent
 DB=Path(os.environ.get('AGENDA_DB',str(BASE/'privado'/'agenda.sqlite3'))).resolve()
+SCHEMA_VERSION=7
 def db(): return d.connect(DB)
 def migrate():
     DB.parent.mkdir(parents=True,exist_ok=True)
     with closing(db()) as con:
         version=con.execute('pragma user_version').fetchone()[0]
-        if version>6: raise ValueError('Versión de esquema posterior')
+        if version>SCHEMA_VERSION: raise ValueError('Versión de esquema posterior')
         if version==0: con.executescript((BASE/'schema.sql').read_text(encoding='utf-8-sig'))
         if version<2:
             con.executescript('BEGIN IMMEDIATE;'+(BASE/'migracion2.sql').read_text(encoding='utf-8-sig')+
@@ -33,6 +34,8 @@ def migrate():
             with con:
                 migrate_existing(con)
                 con.execute('PRAGMA user_version=6')
+        if version<7:
+            con.executescript('BEGIN IMMEDIATE;'+(BASE/'migracion7.sql').read_text(encoding='utf8')+'PRAGMA user_version=7;COMMIT;')
 
 def load_catalog():
     with (BASE/'catalogo/oferta2026.csv').open(encoding='utf8') as f:

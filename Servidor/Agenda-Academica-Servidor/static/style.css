@@ -44,6 +44,15 @@ html.dark{--glass-edge:#365884;--glass:#15365dbd;--stable:#112742}
 aside,header,.activity-notice{border-color:var(--glass-edge);background:var(--stable)}
 @supports (backdrop-filter: blur(12px)){aside,header,.activity-notice{background:var(--glass);backdrop-filter:blur(12px)}}
 main .card,dialog,.access{background:var(--stable)}
+.calendar-day{min-width:0;min-height:62px;text-align:left;padding:5px;display:flex;flex-direction:column;gap:4px}
+.calendar-day.with-classes{background:#e2effe}.dark .calendar-day.with-classes{background:#19395d}
+.calendar-day[aria-pressed=true],.dark .calendar-day[aria-pressed=true]{color:white;background:#2358b1;border-color:#2358b1}
+.calendar-date{display:flex;align-items:center;justify-content:space-between;width:100%;gap:2px}
+.calendar-day small{color:inherit;font-size:clamp(8px,1.5vw,11px);line-height:1.1}
+.calendar-flag{color:#8d4404;font:bold 16px "Segoe UI Symbol",sans-serif;line-height:1}
+.dark .calendar-flag,.calendar-day[aria-pressed=true] .calendar-flag{color:#ffc766}
+.calendar-details{margin-top:18px}.calendar-details h4{margin-bottom:6px}
+.calendar-lessons{list-style:none;padding:0;margin:0}.calendar-lessons li{padding:5px 0}
 .admin-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .admin-layout:has(#studentDetail:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(275px,.72fr)}
 .admin-layout .card{min-width:0}.admin-layout .bar input,.admin-layout .bar select{max-width:100%}

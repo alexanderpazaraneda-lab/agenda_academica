@@ -9,7 +9,7 @@ import domain as d
 import avisos
 from administracion import admin, register, students, student_detail, change_student_access
 from extensions import extra
-from storage import BASE,db,canonical,fold
+from storage import BASE,SCHEMA_VERSION,db,canonical,fold
 app=Flask(__name__,static_folder=None)
 PROD=os.environ.get('AGENDA_ENV')=='production'
 URL=os.environ.get('PUBLIC_URL','http://127.0.0.1:8765').rstrip('/')
@@ -20,6 +20,8 @@ API_READ=set('session carreras ofertas reviews planes malla plan shares agenda e
 API_WRITE=set('login register logout review resolve perfil enroll subject change slot import admin alumno avisos/claim avisos/read'.split())
 UI_PATHS={'','hoy','actividades','calendario','horario','plan','administracion','avisos','registro','catalogo','login'}
 ASSETS={'app.js','panel.js','alertas.js','style.css','favicon.svg'}
+ACCOUNT_ATTEMPTS=5
+ACCOUNT_LOCK_SECONDS=15*60
 
 @app.before_request
 def check_request():
@@ -40,7 +42,7 @@ def invalid(e): return jsonify(error=str(e)),e.status
 def integrity(e): return jsonify(error='Registro duplicado o relación incompatible.'),409
 @app.get('/health')
 def health():
-    with closing(db()) as c: ok=c.execute('pragma user_version').fetchone()[0]==6
+    with closing(db()) as c: ok=c.execute('pragma user_version').fetchone()[0]==SCHEMA_VERSION
     return {'estado':'disponible' if ok else 'migración pendiente'},200 if ok else 503
 @app.get('/')
 @app.get('/<path:page>')
@@ -126,22 +128,33 @@ def academic_role(p):
     return ('Administrador' if p['system_admin'] else 'Docente' if p['jefe'] else {'catalogo':'Coordinación académica','estudiante':'Estudiante','consulta':'Tutor académico'}[p['role']])
 
 def login(c,b):
-    key=hashlib.sha256((request.remote_addr or '').encode()).hexdigest()
     now=int(time.time())
+    identifier=str(b.get('rut',b.get('email',''))).strip().lower()
+    rut='' if '@' in identifier else canonical(identifier)
+    u=c.execute('''select u.*,p.system_admin,p.failed,p.locked_until from users u join profiles p on p.user=u.id
+                   where p.blocked=0 and (p.rut=? or (p.rut is null and u.email=?))''',(rut,identifier)).fetchone()
+    if u and PROD and u['id'].startswith('demo-'):
+        u=None
+    administrator=bool(u and u['system_admin'])
+    bucket=(request.remote_addr or '')+(':admin' if administrator else '')
+    key=hashlib.sha256(bucket.encode()).hexdigest()
     c.execute('delete from attempts where expires<=?',(now,))
     rec=c.execute('select n from attempts where bucket=?',(key,)).fetchone()
     if rec and rec[0]>=15:return {'error':'Espera unos minutos antes de intentar nuevamente.'},429
-    try: rut=canonical(b.get('email',b.get('rut')))
-    except d.DomainError:
-        if '@' not in str(b.get('rut',b.get('email',''))):raise
-        rut=''
-    u=c.execute('select u.* from users u join profiles p on p.user=u.id where p.blocked=0 and (p.rut=? or (p.rut is null and u.email=?))',(rut,str(b.get('rut',b.get('email',''))).lower())).fetchone()
     password=b.get('password')
     valid=d.check_password(password if isinstance(password,str) and len(password)<=128 else '',u['password_hash'] if u else dummy)
-    if not u or not valid or (PROD and u['id'].startswith('demo-')):
-        if u:c.execute('update profiles set failed=failed+1 where user=?',(u['id'],))
+    if not u or not valid:
+        if u and not administrator and u['locked_until']<=now:
+            failures=1 if u['locked_until'] else u['failed']+1
+            locked_until=now+ACCOUNT_LOCK_SECONDS if failures>=ACCOUNT_ATTEMPTS else 0
+            c.execute('update profiles set failed=?,locked_until=? where user=?',(failures,locked_until,u['id']))
+            if locked_until:c.execute('delete from sessions where user_id=?',(u['id'],))
         c.execute('insert into attempts values(?,1,?) on conflict(bucket) do update set n=n+1',(key,now+600))
         return {'error':'Identificador o contraseña incorrectos.'},401
+    if not administrator and u['locked_until']>now:
+        until=datetime.fromtimestamp(u['locked_until'],ZoneInfo('America/Santiago')).strftime('%d/%m/%Y a las %H:%M')
+        return {'error':f'Acceso bloqueado hasta el {until} (Santiago). Puedes solicitar el desbloqueo a Administración.'},423
+    c.execute('update profiles set failed=0,locked_until=0 where user=?',(u['id'],))
     c.execute('delete from attempts where bucket=?',(key,))
     d.revoke_session(c,request.cookies.get('agenda_session'))
     r=make_response(jsonify(d.public_user(u)))
@@ -159,7 +172,8 @@ def api(op):
         if op=='register' and post:return register(c,b,production=PROD)
         u=d.session_user(c,request.cookies.get('agenda_session'))
         p=c.execute('select * from profiles where user=?',(u['id'],)).fetchone() if u else None
-        if not p or p['blocked'] or (PROD and u['id'].startswith('demo-')):raise d.DomainError('Inicia sesión para continuar.',401)
+        if not p or p['blocked'] or (not p['system_admin'] and p['locked_until']>int(time.time())) or (PROD and u['id'].startswith('demo-')):
+            raise d.DomainError('Inicia sesión para continuar.',401)
         u=dict(u);u['read_only']=int(p['role']!='estudiante')
         owner=b.get('owner',u['id']) if post else request.args.get('owner',u['id'])
         if op=='logout' and post:

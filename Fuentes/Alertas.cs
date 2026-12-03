@@ -199,8 +199,8 @@ public partial class Agenda {
             term.SelectedIndexChanged+=(s,e)=>fill();fill();
         }
         var reason=Field("Motivo del cambio");
-        bool blocked=Flag(student,"blocked");
-        string label=blocked?"Activar acceso":"Bloquear acceso";
+        bool blocked=S(student,"status")!="Activo";
+        string label=S(student,"status")=="Bloqueo temporal"?"Desbloquear acceso":blocked?"Activar acceso":"Bloquear acceso";
         Button(label,()=>{
             if(MessageBox.Show(label+" para "+S(student,"name")+" · "+S(student,"identifier")+"?","Confirmar",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
             Api("alumno",Map("target",id,"action",blocked?"activate":"block","reason",reason.Text));StudentCard(id);

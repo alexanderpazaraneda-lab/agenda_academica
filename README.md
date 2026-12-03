@@ -11,6 +11,8 @@ Agenda para Windows y navegador con clases, actividades, mallas y avisos. El cli
 
 La demo se restaura en una base separada con sus credenciales privadas. El ZIP del proyecto incluye un catálogo inicial apto para una instalación limpia. [Inicio rápido de la API](Servidor/Agenda-Academica-Servidor/README.md)
 
+En **Calendario**, selecciona un día para ver las clases semanales y las actividades que vencen en esa fecha. Las fechas con actividades llevan una banderita.
+
 ## Permisos y operación
 
 | Perfil | Acceso |

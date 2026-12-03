@@ -4,17 +4,18 @@ from datetime import datetime,timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import domain as d
-from storage import db, DB, migrate,load_catalog,canonical,dv
+from storage import db, DB, SCHEMA_VERSION, migrate,load_catalog,canonical
 
 def create(c,uid,rut,name,role,plan,secret):
     c.execute('insert into users values(?,?,?,?,?)',(uid,name,uid+'@example.invalid',d.password_hash(secret),int(role!='estudiante')))
     c.execute('insert into profiles(user,rut,role,plan,verification) values(?,?,?,?,?)',(uid,canonical(rut),role,plan,'Simulada' if uid.startswith('demo-') else 'Revisión local'))
 
 def demo():
+    from renovar_demo import sample_rut
     if os.getenv('AGENDA_ENV','development') not in ('development','test','demo'):raise SystemExit('Demo permitida solo en desarrollo o pruebas.')
     dest=DB.parent/'USUARIOS_DEMO.txt'
     plans=['ip-fb5-2027','ip-fb5-2027','ip-iei-2027','cft-b5-2023',None,None,None,'ip-fb5-2027']
-    names=['Antonia Demo','Bruno Demo','Carla Demo','Diego Demo','Tutor académico Demo','Administrador Demo','Coordinación académica Demo','Docente Demo']
+    names=['Antonia Mella','Bruno Rojas','Carla Reyes','Diego Salas','Gabriel Contreras','Daniel Herrera','Paula Riquelme','Andrés Muñoz']
     credentials=[]
     with closing(db()) as c,c:
         c.execute('begin immediate')
@@ -23,7 +24,7 @@ def demo():
             print('Demo existente conservada.');return
         if dest.exists():raise SystemExit('Ya existe un TXT privado. Usa otro directorio.')
         for i,name in enumerate(names):
-            uid=f'demo-{i+1}';body=str(99000001+i);rut=body+'-'+dv(body);pw=secrets.token_urlsafe(16)
+            uid=f'demo-{i+1}';rut=sample_rut(uid);pw=secrets.token_urlsafe(16)
             role='estudiante' if i<4 or i==7 else ('consulta' if i==4 else 'catalogo');plan=plans[i]
             create(c,uid,rut,name,role,plan,pw)
             if plan:
@@ -77,7 +78,7 @@ def main():
                 if c.execute("select 1 from users where id like 'demo-%'").fetchone():raise SystemExit('Respaldo demo no permitido en producción.')
         DB.parent.mkdir(parents=True,exist_ok=True)
         with closing(sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)) as c:
-            if c.execute('pragma integrity_check').fetchone()[0]!='ok' or c.execute('pragma foreign_key_check').fetchone() or c.execute('pragma user_version').fetchone()[0] not in (1,2,3,4,5,6):raise SystemExit('Respaldo incompatible.')
+            if c.execute('pragma integrity_check').fetchone()[0]!='ok' or c.execute('pragma foreign_key_check').fetchone() or c.execute('pragma user_version').fetchone()[0] not in range(1,SCHEMA_VERSION+1):raise SystemExit('Respaldo incompatible.')
             if not {'users','subjects','activities','sessions','history','grants'} <= {r[0] for r in c.execute("select name from sqlite_master where type='table'")}: raise SystemExit('Faltan tablas.')
             temp=DB.with_suffix('.restaurando')
             if temp.exists():raise SystemExit('Existe una restauración pendiente.')

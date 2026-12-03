@@ -10,20 +10,31 @@ from zoneinfo import ZoneInfo
 
 import avisos
 import domain as d
-from storage import dv
+from storage import SCHEMA_VERSION, dv
 
 OLD=('demo-1','demo-2','demo-3','demo-4')
 PERSONAS=(
-    ('Camila Soto Demo','uchile-derecho',1),
-    ('Camila Soto Demo','uchile-psicologia',2),
-    ('Matías Rojas Demo','uchile-enfermeria',3),
-    ('Valentina Díaz Demo','uchile-derecho',5),
-    ('Isidora Fuentes Demo','uchile-psicologia',4),
-    ('Nicolás Vega Demo','uchile-enfermeria',6),
+    ('Camila Soto','uchile-derecho',1),
+    ('Camila Soto','uchile-psicologia',2),
+    ('Matías Rojas','uchile-enfermeria',3),
+    ('Valentina Díaz','uchile-derecho',5),
+    ('Isidora Fuentes','uchile-psicologia',4),
+    ('Nicolás Vega','uchile-enfermeria',6),
 )
 TARGETS=OLD+tuple('demo-alumno-'+str(i) for i in range(1,7))
 PARAMS=','.join('?' for _ in TARGETS)
 CLASS_PERIODS=(('09:00','10:30'),('10:45','12:15'),('14:00','15:30'),('15:45','17:15'))
+RUT_BODIES={
+    'demo-1':'19538162','demo-2':'20846173','demo-3':'19965418','demo-4':'21472136',
+    'demo-5':'16528473','demo-6':'14632587','demo-7':'16295834','demo-8':'17846215',
+    'demo-alumno-1':'21458362','demo-alumno-2':'20743618','demo-alumno-3':'21854276',
+    'demo-alumno-4':'20571483','demo-alumno-5':'21263845','demo-alumno-6':'21084367',
+}
+
+
+def sample_rut(user_id):
+    body=RUT_BODIES[user_id]
+    return body+'-'+dv(body)
 
 
 def recognized(c):
@@ -32,8 +43,9 @@ def recognized(c):
     for row in matches:
         i=int(row['id'].rsplit('-',1)[1])
         body=str((99000000 if row['id'] in OLD else 99001100)+i)
-        if (row['email'],row['rut'],row['role'],row['jefe'],row['system_admin']) != (
-            row['id']+'@example.invalid',body+'-'+dv(body),'estudiante',0,0):
+        if row['rut'] not in (body+'-'+dv(body),sample_rut(row['id'])) or (
+            row['email'],row['role'],row['jefe'],row['system_admin']) != (
+            row['id']+'@example.invalid','estudiante',0,0):
             raise ValueError('La lista de alumnos sintéticos no coincide. Revisa una copia aislada.')
     return [row['id'] for row in matches]
 
@@ -114,13 +126,12 @@ def replace_students(c,targets,create):
     local=datetime.now(ZoneInfo('America/Santiago')).replace(second=0,microsecond=0)+timedelta(minutes=2)
     for i,(name,plan,semester) in enumerate(PERSONAS,1):
         uid=f'demo-alumno-{i}'
-        body=str(99001100+i)
-        rut=body+'-'+dv(body)
+        rut=sample_rut(uid)
         password=secrets.token_urlsafe(18)
         courses=c.execute('select * from courses where plan=? and term=? order by rowid',(plan,semester)).fetchall()
         if not courses:raise ValueError('Faltan ramos de una malla demo requerida.')
         create(c,uid,rut,name,'estudiante',plan,password)
-        c.execute('update profiles set semester=?,blocked=? where user=?',(semester,int(i==3),uid))
+        c.execute('update profiles set semester=? where user=?',(semester,uid))
         for n,course in enumerate(courses):
             sid=f'{uid}-ramo-{n}'
             c.execute('insert into subjects values(?,?,?,?,?)',(sid,uid,course['name'],course['id'],''))
@@ -129,12 +140,13 @@ def replace_students(c,targets,create):
             user=c.execute('select * from users where id=?',(uid,)).fetchone()
             due=local if i==1 else local+timedelta(days=i)
             kind='Prueba' if i==1 else 'Trabajo'
-            rid=d.change(c,user,uid,'new-activity',dict(subject=uid+'-ramo-0',title='Evaluación demo '+str(i),
+            title=('Evaluación de '+courses[0]['name'])[:120]
+            rid=d.change(c,user,uid,'new-activity',dict(subject=uid+'-ramo-0',title=title,
                 type=kind,priority='Media',due=due.strftime('%Y-%m-%dT%H:%M')))
             avisos.sync(c,rid,uid,True)
         curriculum=c.execute('select name,version,institution from plans where id=?',(plan,)).fetchone()
         credentials.append((rut,password,name,'Estudiante',f'{curriculum[2]} · {curriculum[0]} · {curriculum[1]} · semestre {semester}',
-                            {1:'Aviso próximo',3:'Bloqueado',4:'Sin actividades'}.get(i,'Activo')))
+                            {1:'Aviso próximo',4:'Sin actividades'}.get(i,'Activo')))
     if c.execute("select 1 from profiles where user='demo-5' and role='consulta'").fetchone():
         c.execute("insert or ignore into grants values('demo-alumno-1','demo-5')")
     fill_schedules(c,recognized(c))
@@ -148,7 +160,7 @@ def renew(database, *, apply, backup, credentials, create):
         raise SystemExit('Indica AGENDA_ENV de demo/desarrollo y una ruta AGENDA_DB explícita.')
     if not path.is_file():raise SystemExit('La base debe existir antes de renovar.')
     with closing(d.connect(path)) as c:
-        if c.execute('pragma user_version').fetchone()[0]!=6:raise SystemExit('Aplica primero las migraciones.')
+        if c.execute('pragma user_version').fetchone()[0]!=SCHEMA_VERSION:raise SystemExit('Aplica primero las migraciones.')
         targets=recognized(c)
         print('Entorno:',env,'Base:',path,'Alumnos afectados:',targets,'Dependencias:',dependent_counts(c,targets))
         if not apply:return
