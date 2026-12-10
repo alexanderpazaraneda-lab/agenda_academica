@@ -1,13 +1,17 @@
 # Evaluación IV de Ingeniería de Software
 
-El informe documenta 21 casos ejecutados con EntreRamos, versión `d0145ac` de `main`. Los 21 resultaron satisfactorios. La matriz incluye la API, la web y la integración del cliente WinForms con la web, con bases SQLite temporales. La suite habitual del servidor también aprobó 22 pruebas.
+El informe documenta **23 comprobaciones** con EntreRamos, versión `d0145ac` de `main`. Son **21 casos locales satisfactorios** y **2 verificaciones complementarias pendientes en Alwaysdata**. La matriz local incluye la API, la web y la integración WinForms–web con bases SQLite temporales. La suite habitual del servidor también aprobó 22 pruebas.
 
 - [Informe de evaluación en Word](Informe-Evaluacion-IV-EntreRamos.docx)
-- [Resultados observados en los 20 casos automatizados](resultados.json)
-- [Resultado I04 del guardado en Windows y la lectura en Chrome](caso-I04.json)
-- [Comprobaciones del despliegue público y del paquete Windows](resultados-publicacion.json)
+- [Anexo A. Registro consolidado de los 21 casos locales y las 2 verificaciones pendientes](resultados.json)
+- [Anexo B. Consultas públicas en Alwaysdata y comprobación del paquete Windows](resultados-publicacion.json)
+- [Anexo C. Capturas de la repetición en Chrome](capturas/registro.json)
+- [Anexo D. Resultado I04 del guardado en Windows y la lectura en Chrome](caso-I04.json)
+- [Registro de ejecución original de los 20 casos automatizados](resultados-automatizados.json)
 
-## Resultados por tipo
+Estos archivos forman parte de la rama `codex/evaluacion-iv` del [pull request #2](https://github.com/richardfloresb13-commits/agenda_academica/pull/2).
+
+## Resultados de la matriz local por tipo
 
 | Tipo | Casos | Satisfactorias | Fallidas | Pendientes | Comprobaciones |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -17,9 +21,18 @@ El informe documenta 21 casos ejecutados con EntreRamos, versión `d0145ac` de `
 | Confiabilidad | C01–C02 | 2 | 0 | 0 | Conflictos de edición, reintentos y entrega única de avisos |
 | Recuperación | R01–R02 | 2 | 0 | 0 | Restauración de SQLite y rechazo completo de un lote inválido |
 | Usabilidad | U01–U02 | 2 | 0 | 0 | Ingreso por teclado y calendario a 360 px |
-| **Total** | | **21** | **0** | **0** | |
+| **Total local** | | **21** | **0** | **0** | |
 
-En Alwaysdata respondieron la página y el punto de salud. La sesión sin autenticación devolvió HTTP 401 y una ruta inexistente devolvió HTTP 404. El ejecutable del release coincidió con el incluido en el repositorio y compiló desde las fuentes. Las verificaciones complementarias de ingreso autenticado y sincronización Windows–web en Alwaysdata quedaron pendientes de una cuenta de presentación autorizada.
+## Evidencia y alcance en Alwaysdata
+
+En esta evaluación, la página y el punto de salud respondieron con HTTP 200. La consulta de sesión sin autenticación devolvió 401 y una ruta inexistente devolvió 404. El ejecutable del release coincidió con el incluido en el repositorio. El guardado de I04 se ejecutó en una base temporal local.
+
+La documentación del proyecto del 3 de diciembre de 2026 registra que Windows leyó una actividad creada en la web y que luego una sesión web independiente leyó una edición guardada desde Windows en Alwaysdata. Es un antecedente de la entrega publicada. [Registro de pruebas publicado el 3 de diciembre](https://github.com/richardfloresb13-commits/agenda_academica/blob/d0145ac7deba31b745bdd16bee136e467eb69428/Servidor/Agenda-Academica-Servidor/PRUEBAS.md#entrega-publicada-el-3-de-diciembre-de-2026)
+
+| Caso | Estado en esta evaluación | Acceso requerido para repetirlo |
+| --- | --- | --- |
+| P01. Acceso y permisos por perfil | Pendiente. No ejecutado. | Cuentas autorizadas de estudiante y administración. |
+| P02. Sincronización Windows–web | Pendiente. No ejecutado. | Cuenta estudiantil de demostración con permiso para crear una actividad de prueba. |
 
 ## Capturas de ejecución
 
@@ -48,7 +61,7 @@ py -3.12 -m venv .venv
 $agendaHerramientas = Join-Path $env:TEMP 'entreramos-evaluacion-iv'
 npm install --prefix $agendaHerramientas playwright@1.62.1
 $env:NODE_PATH = Join-Path $agendaHerramientas 'node_modules'
-& .\.venv\Scripts\python.exe docs/evaluacion-iv/verificar.py --version-prototipo d0145ac --salida (Join-Path $agendaHerramientas 'resultados.json') --capturas (Join-Path $agendaHerramientas 'capturas')
+& .\.venv\Scripts\python.exe docs/evaluacion-iv/verificar.py --version-prototipo d0145ac --salida (Join-Path $agendaHerramientas 'resultados-automatizados.json') --capturas (Join-Path $agendaHerramientas 'capturas')
 ```
 
 El verificador crea una base de datos temporal, usa un puerto libre en `127.0.0.1` y controla Chrome con Playwright. Las fechas de los casos se calculan en la zona de Santiago a partir del momento de la ejecución. Los identificadores de los casos coinciden con el informe.
