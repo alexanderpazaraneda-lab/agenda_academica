@@ -1,6 +1,6 @@
 # Evaluación IV de Ingeniería de Software
 
-El informe documenta **23 comprobaciones** con EntreRamos, versión `d0145ac` de `main`. El total es **22 satisfactorias, 0 fallidas y 1 pendiente**. Las 21 de la matriz local cubren la API, la web y la integración WinForms–web con bases SQLite temporales. Las dos comprobaciones complementarias corresponden a Alwaysdata. La suite habitual del servidor también aprobó 22 pruebas, reportadas por separado.
+El informe documenta **23 comprobaciones** con EntreRamos, versión `d0145ac` de `main`. El total es **23 satisfactorias, 0 fallidas y 0 pendientes**. Las 21 de la matriz local cubren la API, la web y la integración WinForms–web con bases SQLite temporales. Las dos comprobaciones complementarias corresponden a Alwaysdata. La suite habitual del servidor también aprobó 22 pruebas, reportadas por separado.
 
 - [Informe de evaluación en Word](Informe-Evaluacion-IV-EntreRamos.docx)
 - [Anexo A. Registro consolidado de los 21 casos locales y las 2 comprobaciones de Alwaysdata](resultados.json)
@@ -8,6 +8,7 @@ El informe documenta **23 comprobaciones** con EntreRamos, versión `d0145ac` de
 - [Anexo C. Capturas de la repetición en Chrome](capturas/registro.json)
 - [Anexo D. Resultado I04 del guardado en Windows y la lectura en Chrome](caso-I04.json)
 - [Anexo E. Resultado P02 de la sincronización Windows–web en Alwaysdata](caso-P02.json)
+- [Anexo F. Resultado P01 de los permisos por perfil en Alwaysdata](caso-P01.json)
 - [Registro de ejecución original de los 20 casos automatizados](resultados-automatizados.json)
 
 Estos archivos forman parte de la rama `codex/evaluacion-iv` del [pull request #2](https://github.com/richardfloresb13-commits/agenda_academica/pull/2).
@@ -30,14 +31,14 @@ En esta evaluación, la página y el punto de salud respondieron con HTTP 200. L
 
 La documentación del proyecto del 3 de diciembre de 2026 registra que Windows leyó una actividad creada en la web y que luego una sesión web independiente leyó una edición guardada desde Windows en Alwaysdata. Es un antecedente de la entrega publicada. [Registro de pruebas publicado el 3 de diciembre](https://github.com/richardfloresb13-commits/agenda_academica/blob/d0145ac7deba31b745bdd16bee136e467eb69428/Servidor/Agenda-Academica-Servidor/PRUEBAS.md#entrega-publicada-el-3-de-diciembre-de-2026)
 
-| Caso | Estado en esta evaluación | Resultado o acceso pendiente |
+| Caso | Estado en esta evaluación | Resultado observado |
 | --- | --- | --- |
-| P01. Acceso y permisos por perfil | Pendiente. No ejecutado. | Cuentas autorizadas de estudiante y administración. |
+| P01. Acceso y permisos por perfil | Satisfactoria. Ejecutada el 10 de diciembre de 2026. | Con la sesión de estudiante, la página de administración volvió a Hoy y la API del listado devolvió «Permiso de administración requerido». Con la sesión de administrador se cargó el listado de Alumnos. [Registro de P01](caso-P01.json) |
 | P02. Sincronización Windows–web | Satisfactoria. Ejecutada el 9 de diciembre de 2026. | Una actividad creada desde WinForms apareció al recargar la web de Alwaysdata con la misma cuenta. Coincidieron el título, el ramo, el plazo y la prioridad. [Registro de P02](caso-P02.json) |
 
 ## Capturas de ejecución
 
-El Anexo C contiene cinco capturas de una repetición en Chrome. Los anexos D y E presentan las capturas de I04 en local y P02 en Alwaysdata.
+El Anexo C contiene cinco capturas de una repetición en Chrome. El Anexo D muestra I04 en local. Los anexos E y F documentan P02 y P01 en Alwaysdata.
 
 | Caso | Capturas |
 | --- | --- |
@@ -46,8 +47,9 @@ El Anexo C contiene cinco capturas de una repetición en Chrome. Los anexos D y 
 | U02 | [Clase del sábado 5](capturas/U02-calendario-sabado-1.png) y [la misma clase el sábado 12](capturas/U02-calendario-sabado-2.png) |
 | I04 | [Actividad guardada en WinForms](capturas/I04-guardado-winforms.png) y [lectura desde Chrome](capturas/I04-lectura-web.png) |
 | P02 | [Actividad guardada en WinForms](capturas/P02-alwaysdata-windows.png) y [lectura desde la web de Alwaysdata](capturas/P02-alwaysdata-web.png) |
+| P01 | [Denegación al estudiante](capturas/P01-estudiante-denegado.png) y [listado habilitado a la administración](capturas/P01-administracion-alumnos.png) |
 
-En U01 se cubren los campos de RUT y contraseña. Las capturas de P02 se recortan al área de la actividad para omitir el perfil de la cuenta y el nombre del autor. Los archivos tienen fecha y sumas SHA-256 en el [registro de la repetición](capturas/registro.json), el [resultado I04](caso-I04.json) y el [resultado P02](caso-P02.json).
+En U01 se cubren los campos de RUT y contraseña. Las capturas de P02 se recortan al área de la actividad. En P01 se ocultan los datos personales del listado administrativo. Los archivos tienen fecha y sumas SHA-256 en el [registro de la repetición](capturas/registro.json), el [resultado I04](caso-I04.json), el [resultado P02](caso-P02.json) y el [resultado P01](caso-P01.json).
 
 ## Datos de ensayo de F01
 

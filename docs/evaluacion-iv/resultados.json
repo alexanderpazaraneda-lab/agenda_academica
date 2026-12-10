@@ -9,15 +9,15 @@
     },
     "verificaciones_complementarias_alwaysdata": {
       "documentados": 2,
-      "satisfactorias": 1,
+      "satisfactorias": 2,
       "fallidas": 0,
-      "pendientes": 1
+      "pendientes": 0
     },
     "total_documentado": {
       "documentados": 23,
-      "satisfactorias": 22,
+      "satisfactorias": 23,
       "fallidas": 0,
-      "pendientes": 1
+      "pendientes": 0
     }
   },
   "casos": {
@@ -150,9 +150,9 @@
   "verificaciones_complementarias_alwaysdata": {
     "P01": {
       "prueba": "Acceso y permisos por perfil en Alwaysdata",
-      "estado": "Pendiente",
-      "obtenido": "No ejecutado",
-      "motivo": "La repetición requiere cuentas de demostración de estudiante y administración autorizadas."
+      "estado": "Satisfactoria",
+      "obtenido": "El 10 de diciembre de 2026, Alwaysdata devolvió «Permiso de administración requerido» a la sesión de estudiante al consultar el listado. La sesión de administrador cargó el listado de Alumnos.",
+      "fuente": "caso-P01.json"
     },
     "P02": {
       "prueba": "Sincronización Windows–web en Alwaysdata",
