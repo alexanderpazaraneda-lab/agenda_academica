@@ -9,15 +9,15 @@
     },
     "verificaciones_complementarias_alwaysdata": {
       "documentados": 2,
-      "satisfactorias": 0,
+      "satisfactorias": 1,
       "fallidas": 0,
-      "pendientes": 2
+      "pendientes": 1
     },
     "total_documentado": {
       "documentados": 23,
-      "satisfactorias": 21,
+      "satisfactorias": 22,
       "fallidas": 0,
-      "pendientes": 2
+      "pendientes": 1
     }
   },
   "casos": {
@@ -156,9 +156,9 @@
     },
     "P02": {
       "prueba": "Sincronización Windows–web en Alwaysdata",
-      "estado": "Pendiente",
-      "obtenido": "No ejecutado",
-      "motivo": "La repetición requiere una cuenta estudiantil de demostración con autorización de escritura."
+      "estado": "Satisfactoria",
+      "obtenido": "El 9 de diciembre de 2026, la búsqueda pasó de cero a una coincidencia en la web de Alwaysdata tras guardar en WinForms y recargar el sitio con la misma cuenta estudiantil. Coincidieron el título, el ramo, la entrega y la prioridad; ambas interfaces mostraron la misma marca de creación.",
+      "fuente": "caso-P02.json"
     }
   },
   "consultas_publicas_sin_sesion": "resultados-publicacion.json",
