@@ -1,9 +1,21 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const { chromium, request } = require('playwright');
 
-const { url, credentials, due, wrongPassword } = JSON.parse(fs.readFileSync(0, 'utf8'));
+const { url, credentials, due, wrongPassword, captureDirectory } = JSON.parse(fs.readFileSync(0, 'utf8'));
+const captures = [];
+
+async function capture(target, filename, options = {}) {
+    if (!captureDirectory) return;
+    await target.screenshot({
+        path: path.join(captureDirectory, filename),
+        animations: 'disabled',
+        ...options,
+    });
+    captures.push(filename);
+}
 
 async function signIn(page) {
     await page.goto(url + '/login');
@@ -43,6 +55,14 @@ async function sharedActivity(page) {
         assert.equal(agenda.status(), 200);
         const savedTask = (await agenda.json()).activities.find(task => task.id === id);
         assert.deepEqual([savedTask.title, savedTask.subject, savedTask.due], [title, 'demo-1-ramo', due]);
+        if (captureDirectory) {
+            await page.getByRole('dialog').waitFor({ state: 'hidden' });
+            await page.getByRole('button', { name: 'Actividades', exact: true }).click();
+            await page.getByRole('heading', { name: 'Actividades', exact: true }).waitFor();
+            await page.getByLabel('Buscar', { exact: true }).fill(title);
+            await page.getByText(title, { exact: true }).waitFor();
+            await capture(page.locator('main'), 'I01-actividad-guardada.png');
+        }
         return `Chrome guardó «${title}» con HTTP 200. Una sesión HTTP independiente encontró el mismo registro, ramo demo-1-ramo y entrega ${due}.`;
     } finally {
         await other.dispose();
@@ -63,10 +83,15 @@ async function keyboardLogin(page) {
     const message = (await alert.textContent()).trim();
     assert.ok(message.length > 0);
     assert.equal(await page.locator('#login button[type=submit]').isEnabled(), true);
+    await capture(page.locator('#login'), 'U01-error-ingreso.png', {
+        mask: [rut, field],
+        maskColor: '#667085',
+    });
     await field.fill(credentials.password);
     await field.press('Enter');
     await page.getByRole('heading', { name: 'Hoy', exact: true }).waitFor();
     assert.equal(await page.locator('#perfil').textContent(), 'Estudiante');
+    await capture(page, 'U01-ingreso-recuperado.png');
     return `Tab enfocó Contraseña. Enter mostró «${message}». Tras corregirla y pulsar Enter, apareció Hoy con el perfil Estudiante.`;
 }
 
@@ -78,14 +103,15 @@ async function mobileCalendar(page) {
         .map(day => day.dataset.act.slice(4))
         .filter(date => new Date(date + 'T12:00:00').getDay() === 6).slice(0, 2));
     assert.equal(saturdays.length, 2);
-    for (const date of saturdays) {
+    const [viewport, content] = await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
+    assert.deepEqual([viewport, content], [360, 360]);
+    for (const [index, date] of saturdays.entries()) {
         const cell = page.locator(`[data-act="day:${date}"]`);
         await cell.press('Enter');
         await page.locator(`[data-act="day:${date}"][aria-pressed=true]`).waitFor();
         await page.locator('.calendar-details .calendar-lessons').getByText('14:40–15:25').waitFor();
+        await capture(page, `U02-calendario-sabado-${index + 1}.png`, { fullPage: true });
     }
-    const [viewport, content] = await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
-    assert.deepEqual([viewport, content], [360, 360]);
     return `Enter seleccionó los días ${saturdays.join(' y ')}. Ambos mostraron la clase 14:40–15:25. La página midió 360 px de ancho dentro de una ventana de 360 px.`;
 }
 
@@ -114,7 +140,7 @@ async function main() {
             cases[id].segundos = Math.round(performance.now() - start) / 1000;
         }
         process.stdout.write(JSON.stringify({
-            casos: cases, navegador: browser.version(), node: process.version,
+            casos: cases, capturas: captures, navegador: browser.version(), node: process.version,
             playwright: require('playwright/package.json').version,
         }));
     } finally {

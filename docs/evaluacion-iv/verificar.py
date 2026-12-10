@@ -359,9 +359,10 @@ class Acceptance:
         check((response.status_code, saved), (404, []))
         return f"El lote se rechazó con HTTP {response.status_code} («{response.json['error']}»). La consulta posterior encontró 0 de las 2 filas."
 
-    def browser(self, node):
+    def browser(self, node, capture_dir):
         inputs = dict(url=self.url, credentials=self.credentials("demo-1"),
-                      due=local_minutes(self.due), wrongPassword=INVALID_PASSWORD)
+                      due=local_minutes(self.due), wrongPassword=INVALID_PASSWORD,
+                      captureDirectory=str(capture_dir) if capture_dir else None)
         with serve(self.base, self.url):
             result = subprocess.run([node, str(Path(__file__).with_name("navegador.cjs"))],
                                     input=json.dumps(inputs), capture_output=True,
@@ -373,6 +374,7 @@ def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--salida", type=Path, required=True)
     parser.add_argument("--node", default="node")
+    parser.add_argument("--capturas", type=Path, help="Guarda capturas de I01, U01 y U02 en este directorio")
     parser.add_argument("--version-prototipo", default="HEAD", help="Commit que contiene la versión probada")
     args = parser.parse_args()
     commit = subprocess.check_output(
@@ -400,7 +402,10 @@ def run():
                 observation = f"{type(exc).__name__}: {exc}"
                 status = "Fallida"
             cases[case] = dict(estado=status, obtenido=observation, segundos=round(monotonic() - start, 3))
-        browser = test.browser(args.node)
+        capture_dir = args.capturas.resolve() if args.capturas else None
+        if capture_dir:
+            capture_dir.mkdir(parents=True, exist_ok=True)
+        browser = test.browser(args.node, capture_dir)
         cases.update(browser["casos"])
         replacements = {rut: account for account, rut in test.accounts.items()}
         replacements.update({test.new_rut: "REG-01", test.new_rut[:-1] + "!": "REG-01 con dígito «!»",
@@ -421,6 +426,8 @@ def run():
                          "node": browser["node"], "playwright": browser["playwright"], "url": test.url},
             "casos": dict(sorted(cases.items())),
         }
+        if capture_dir:
+            evidence["capturas"] = browser["capturas"]
         args.salida.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         for case, result in evidence["casos"].items():
             print(case, result["estado"], result["obtenido"])
